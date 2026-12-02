@@ -16,6 +16,8 @@ Un film documentaire interactif, rendu en temps réel dans le navigateur : on de
 | **La ligne d'eau** | **Temps couvert** |
 | ![La baleine vue à travers la surface](docs/images/surface.jpg) | ![La mer sous les nuages](docs/images/overcast.jpg) |
 
+**En ligne : <https://estebanbaigts.github.io/OCEAN-THE-DEEP/>**
+
 ## Démarrer
 
 Node 20 ou plus récent.
@@ -49,7 +51,7 @@ npm run dev -- --host
 - **Vie** : bancs de poissons, grands pélagiques, essaims de krill, méduses, neige marine, bulles.
 - **Film d'ouverture** synchronisé par GSAP, quatre modes de caméra et un passage à la surface.
 - **Fiche espèce** avec sources scientifiques.
-- **Son** à partir d'enregistrements réels, jamais lancé sans action du visiteur, et un emplacement prêt pour une [voix off](docs/VOIX.md).
+- **Son** : ambiance sous-marine, houle et chants à partir d'enregistrements réels, jamais lancé sans action du visiteur.
 
 ## Commandes
 
@@ -70,7 +72,6 @@ React 19, TypeScript, Vite, Three.js, React Three Fiber, Drei, GSAP, Zustand, GL
 - [Direction artistique et narration](docs/DIRECTION.md)
 - [Architecture technique](docs/ARCHITECTURE.md)
 - [Ressources 3D et audio](docs/ASSETS.md)
-- [Enregistrer la voix off](docs/VOIX.md)
 
 ## Performance
 
@@ -81,7 +82,6 @@ Mesurée uniquement sur un Mac à puce M3, où chaque niveau de qualité dépass
 - Le baleineau est le modèle adulte réduit et recoloré.
 - La physique des éclaboussures est simplifiée : l'animal agit sur l'eau, pas l'inverse.
 - Une seule zone est construite. Les quatre autres et les cinq autres espèces restent à faire.
-- La voix off n'est pas encore enregistrée.
 
 ## Crédits et licences
 

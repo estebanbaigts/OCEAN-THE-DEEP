@@ -1,10 +1,6 @@
 import type { Localised } from '../i18n/languages'
 
-/**
- * Every line of narration, with the identifier under which its voice recording is
- * looked up (`public/audio/voice/<language>/<id>.mp3`). Factual lines are backed
- * by `data/species.ts`.
- */
+/** Every line of narration. Factual lines are backed by `data/species.ts`. */
 export const LINES = {
   arrival: {
     en: 'Somewhere beneath the surface, a giant is moving.',

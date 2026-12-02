@@ -149,7 +149,7 @@ export function CameraRig() {
       }
       if (mode === 'follow') input.resetOrbit()
       s.focus = store.focusId
-      // Leaving the intro keeps its last line on screen and in the air.
+      // Leaving the intro keeps its last line on screen.
       if (previous !== null && previous !== 'intro') store.setCaption(mode === 'cinematic' ? SHOT_LINES[s.shot] : mode === 'surface' ? 'breath' : null)
     }
 

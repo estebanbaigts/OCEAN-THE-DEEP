@@ -1,5 +1,4 @@
 import gsap from 'gsap'
-import { audio } from '../audio/AudioEngine'
 import { useExperience } from '../core/store'
 import { world } from '../core/world'
 import { INTRO_DURATION, INTRO_START_TIME } from './timing'
@@ -24,16 +23,7 @@ export function createIntroTimeline(root: HTMLElement) {
     .fromTo(q('.title-tag'), { opacity: 0 }, { opacity: 0.85, duration: 2 }, 4.2)
     .to(q('.title'), { opacity: 0, filter: 'blur(8px)', duration: 2, ease: 'power2.in' }, 8.6)
     .call(() => useExperience.getState().setCaption('arrival'), [], 13.5)
-    .call(
-      () => {
-        // A slow recording of the first line is allowed to finish.
-        gsap.delayedCall(audio.speechLeft(), () => {
-          if (useExperience.getState().phase === 'intro') useExperience.getState().setCaption('reveal')
-        })
-      },
-      [],
-      20.5,
-    )
+    .call(() => useExperience.getState().setCaption('reveal'), [], 20.5)
     .set({}, {}, INTRO_DURATION)
 
   if (state.phase !== 'intro') timeline.pause()

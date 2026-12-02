@@ -36,7 +36,7 @@ Tous les enregistrements ont été recadrés, filtrés, normalisés et convertis
 | `ambience.mp3`, `blow.mp3` | [Humpback whale wheezeblow](https://commons.wikimedia.org/wiki/File:Humpback_whale_wheezeblow.ogg), hydrophone du National Park Service à Glacier Bay | domaine public | le souffle est celui d'une baleine à bosse |
 | `surface.mp3` | [Waves](https://commons.wikimedia.org/wiki/File:Waves.ogg), Dsw4 | domaine public | rive du lac Ontario, pas l'océan |
 
-Les bulles et le fracas des éclaboussures sont synthétisés. La voix off est décrite dans [VOIX.md](VOIX.md).
+Les bulles et le fracas des éclaboussures sont synthétisés.
 
 Les appels de baleine bleue se situent surtout entre [15 et 40 Hz](https://dosits.org/changes-in-baleen-whale-vocalizations).
 

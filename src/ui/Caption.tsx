@@ -1,12 +1,11 @@
 import gsap from 'gsap'
 import { useEffect, useRef, useState } from 'react'
-import { audio } from '../audio/AudioEngine'
 import { useExperience } from '../core/store'
 import { LINES, type LineId } from '../narrative/script'
 
 const HOLD_MS = 8500
 
-/** A single line of narration, revealed word by word, spoken when a recording exists. */
+/** A single line of narration, revealed word by word and withdrawn on its own. */
 export function Caption() {
   const caption = useExperience((s) => s.caption)
   const language = useExperience((s) => s.language)
@@ -17,25 +16,12 @@ export function Caption() {
   useEffect(() => {
     if (!element.current) return
     if (!caption) {
-      audio.hush()
       const fade = gsap.to(element.current, { opacity: 0, duration: 1.2 })
       return () => void fade.kill()
     }
     setShown((previous) => ({ line: caption, take: previous.take + 1 }))
-    let alive = true
-    const asked = performance.now()
-    let timer = window.setTimeout(() => useExperience.getState().setCaption(null), HOLD_MS)
-    void audio.speak(language, caption).then((seconds) => {
-      // A recording keeps its subtitle on screen until it is finished, however long it took to load.
-      if (!alive || seconds === 0) return
-      window.clearTimeout(timer)
-      const hold = Math.max(HOLD_MS - (performance.now() - asked), seconds * 1000 + 1200)
-      timer = window.setTimeout(() => useExperience.getState().setCaption(null), hold)
-    })
-    return () => {
-      alive = false
-      window.clearTimeout(timer)
-    }
+    const timer = window.setTimeout(() => useExperience.getState().setCaption(null), HOLD_MS)
+    return () => window.clearTimeout(timer)
   }, [caption, language])
 
   useEffect(() => {

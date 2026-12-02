@@ -19,7 +19,7 @@ src/
     physics/      sondes de coque, gouttelettes, éclaboussures
     life/         poissons, krill, méduses, neige marine, bulles, souffle
   shaders/        GLSL partagé : milieu aquatique, nage, perturbations
-  audio/          paysage sonore et voix off
+  audio/          paysage sonore
   ui/             interface
 scripts/          préparation du modèle 3D
 ```

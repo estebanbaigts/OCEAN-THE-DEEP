@@ -21,20 +21,12 @@ class AudioEngine {
   private lastCall = -1
   private enabled = false
   private listener = new Vector3()
-  /** Everything but the voice, so that it can be lowered under the narration. */
-  private bed!: GainNode
-  private voiceBus!: GainNode
-  private voices = new Map<string, Promise<AudioBuffer | null>>()
-  private speaking: AudioBufferSourceNode | null = null
-  private speech = 0
-  private spokenUntil = 0
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled
     if (enabled && !this.context) this.build()
     if (!this.context) return
     if (enabled) void this.context.resume()
-    else this.hush()
     this.master.gain.setTargetAtTime(enabled ? 0.85 : 0, this.context.currentTime, enabled ? 1.2 : 0.15)
   }
 
@@ -66,55 +58,8 @@ class AudioEngine {
     source.playbackRate.value = 0.82
     const gain = ctx.createGain()
     gain.gain.value = Math.min(1.1, 34 / Math.max(distance, 18))
-    source.connect(gain).connect(this.bed)
+    source.connect(gain).connect(this.master)
     source.start()
-  }
-
-  /**
-   * Plays the documentary voice for a line, if it has been recorded, and lowers
-   * the sea while it speaks. Resolves with its length in seconds (0 if none).
-   */
-  async speak(language: string, line: string): Promise<number> {
-    this.hush()
-    const ctx = this.context
-    if (!ctx || !this.enabled) return 0
-    const request = ++this.speech
-    const key = `voice/${language}/${line}`
-    let recording = this.voices.get(key)
-    if (recording === undefined) {
-      recording = this.load(key, true)
-      this.voices.set(key, recording)
-    }
-    const buffer = await recording
-    if (!buffer || request !== this.speech || !this.enabled) return 0
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    source.connect(this.voiceBus)
-    this.bed.gain.setTargetAtTime(0.35, ctx.currentTime, 0.25)
-    source.onended = () => {
-      if (this.speaking !== source) return
-      this.speaking = null
-      this.bed.gain.setTargetAtTime(1, ctx.currentTime, 0.6)
-    }
-    source.start()
-    this.speaking = source
-    this.spokenUntil = ctx.currentTime + buffer.duration
-    return buffer.duration
-  }
-
-  /** Seconds left before the voice falls silent. */
-  speechLeft() {
-    return this.speaking && this.context ? Math.max(0, this.spokenUntil - this.context.currentTime) : 0
-  }
-
-  /** Stops the voice, for a change of line, mode or language. */
-  hush() {
-    this.speech++
-    const source = this.speaking
-    this.speaking = null
-    if (!source || !this.context) return
-    source.stop()
-    this.bed.gain.setTargetAtTime(1, this.context.currentTime, 0.4)
   }
 
   /** Water thrown back into the sea: shaped noise, louder and longer for bigger impacts. */
@@ -134,7 +79,7 @@ class AudioEngine {
     source.buffer = buffer
     const gain = ctx.createGain()
     gain.gain.value = strength * Math.min(1, 30 / Math.max(distance, 15))
-    source.connect(gain).connect(this.bed)
+    source.connect(gain).connect(this.master)
     source.start()
   }
 
@@ -153,7 +98,7 @@ class AudioEngine {
       gain.gain.setValueAtTime(0.0001, start)
       gain.gain.exponentialRampToValueAtTime(0.022 * loudness, start + 0.008)
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.1)
-      oscillator.connect(gain).connect(this.bed)
+      oscillator.connect(gain).connect(this.master)
       oscillator.start(start)
       oscillator.stop(start + 0.12)
     }
@@ -166,20 +111,15 @@ class AudioEngine {
     this.master.gain.value = 0
     const limiter = ctx.createDynamicsCompressor()
     this.master.connect(limiter).connect(ctx.destination)
-    this.bed = ctx.createGain()
-    this.bed.connect(this.master)
-    this.voiceBus = ctx.createGain()
-    this.voiceBus.gain.value = 1.15
-    this.voiceBus.connect(this.master)
 
     this.underwaterFilter = ctx.createBiquadFilter()
     this.underwaterFilter.type = 'lowpass'
     this.underwater = ctx.createGain()
     this.underwater.gain.value = 0
-    this.underwaterFilter.connect(this.underwater).connect(this.bed)
+    this.underwaterFilter.connect(this.underwater).connect(this.master)
     this.surface = ctx.createGain()
     this.surface.gain.value = 0
-    this.surface.connect(this.bed)
+    this.surface.connect(this.master)
 
     this.callBus = ctx.createGain()
     this.callPan = ctx.createStereoPanner()
@@ -188,8 +128,8 @@ class AudioEngine {
     const wet = ctx.createGain()
     wet.gain.value = 0.7
     this.callBus.connect(this.callPan)
-    this.callPan.connect(this.bed)
-    this.callPan.connect(reverb).connect(wet).connect(this.bed)
+    this.callPan.connect(this.master)
+    this.callPan.connect(reverb).connect(wet).connect(this.master)
     this.nextCall = ctx.currentTime + 4
 
     void this.load('ambience').then((buffer) => buffer && this.loop(buffer, this.underwaterFilter))
@@ -200,14 +140,13 @@ class AudioEngine {
     })
   }
 
-  private async load(name: string, optional = false) {
+  private async load(name: string) {
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}audio/${name}.mp3`)
-      // Dev servers answer unknown paths with the page itself.
-      if (!response.ok || (response.headers.get('content-type') ?? '').includes('text/html')) return null
+      if (!response.ok) return null
       return await this.context!.decodeAudioData(await response.arrayBuffer())
     } catch (error) {
-      if (!optional) console.warn(`Sound "${name}" is unavailable.`, error)
+      console.warn(`Sound "${name}" is unavailable.`, error)
       return null
     }
   }
