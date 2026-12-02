@@ -1,8 +1,8 @@
 import gsap from 'gsap'
+import { audio } from '../audio/AudioEngine'
 import { useExperience } from '../core/store'
 import { world } from '../core/world'
 import { INTRO_DURATION, INTRO_START_TIME } from './timing'
-import { NARRATION } from './script'
 
 /**
  * The opening film. A single GSAP timeline owns both the typography and the
@@ -23,9 +23,17 @@ export function createIntroTimeline(root: HTMLElement) {
     .fromTo(q('.title-sub'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 2.5, ease: 'power2.out' }, 2.8)
     .fromTo(q('.title-tag'), { opacity: 0 }, { opacity: 0.85, duration: 2 }, 4.2)
     .to(q('.title'), { opacity: 0, filter: 'blur(8px)', duration: 2, ease: 'power2.in' }, 8.6)
-    .call(() => useExperience.getState().setCaption(NARRATION.arrival), [], 13.5)
-    .call(() => useExperience.getState().setCaption(null), [], 18.8)
-    .call(() => useExperience.getState().setCaption(NARRATION.reveal), [], 20.5)
+    .call(() => useExperience.getState().setCaption('arrival'), [], 13.5)
+    .call(
+      () => {
+        // A slow recording of the first line is allowed to finish.
+        gsap.delayedCall(audio.speechLeft(), () => {
+          if (useExperience.getState().phase === 'intro') useExperience.getState().setCaption('reveal')
+        })
+      },
+      [],
+      20.5,
+    )
     .set({}, {}, INTRO_DURATION)
 
   if (state.phase !== 'intro') timeline.pause()
@@ -35,5 +43,5 @@ export function createIntroTimeline(root: HTMLElement) {
 export function skipIntro(timeline: gsap.core.Timeline) {
   world.time = INTRO_START_TIME + INTRO_DURATION
   timeline.progress(1)
-  useExperience.getState().setCaption(NARRATION.reveal)
+  useExperience.getState().setCaption('reveal')
 }
