@@ -1,15 +1,21 @@
 import { useExperience, type CameraMode } from '../core/store'
 import type { QualityTier } from '../core/quality'
+import { memberIndex, POD } from '../scene/whale/pod'
 import { BLUE_WHALE } from '../data/species'
+import { useStrings, type UiStrings } from '../i18n/ui'
+import { Credits } from './Credits'
+import { LanguageSwitch } from './LanguageSwitch'
 import { ACTIVE_ENVIRONMENT, ENVIRONMENTS } from '../scene/environments/registry'
 import { toggleFullscreen } from './useShortcuts'
 
-const MODES: { id: CameraMode; label: string; hint: string }[] = [
-  { id: 'cinematic', label: 'Cinematic', hint: 'The film directs itself' },
-  { id: 'follow', label: 'Follow', hint: 'Drag to orbit, scroll to zoom' },
-  { id: 'observe', label: 'Observe', hint: 'A still camera as the animal passes' },
-  { id: 'free', label: 'Explore', hint: 'WASD or arrows to swim, Q/E down and up, drag to look, scroll or pinch to glide' },
-]
+const MODES = [
+  { id: 'cinematic', hint: 'hintCinematic' },
+  { id: 'follow', hint: 'hintFollow' },
+  { id: 'observe', hint: 'hintObserve' },
+  { id: 'free', label: 'explore', hint: 'hintExplore' },
+] as const satisfies readonly { id: CameraMode; label?: keyof UiStrings; hint: keyof UiStrings }[]
+
+const QUALITIES: QualityTier[] = ['low', 'medium', 'high']
 
 function SoundIcon({ on }: { on: boolean }) {
   return (
@@ -25,71 +31,88 @@ export function Hud() {
   const depth = useExperience((s) => s.depth)
   const soundOn = useExperience((s) => s.soundOn)
   const quality = useExperience((s) => s.quality)
-  const { setCameraMode, followWhale, toggleSound, toggleUi, setQuality } = useExperience.getState()
+  const focusId = useExperience((s) => s.focusId)
+  const language = useExperience((s) => s.language)
+  const weather = useExperience((s) => s.weather)
+  const t = useStrings()
+  const { setCameraMode, follow, toggleSound, toggleWeather, toggleUi, chooseQuality } = useExperience.getState()
+  const nextId = POD[(memberIndex(focusId) + 1) % POD.length].id
   const above = mode === 'surface'
-  const hint = MODES.find((m) => m.id === mode)?.hint ?? 'Drag to look around'
+  const hint = t[MODES.find((m) => m.id === mode)?.hint ?? 'hintSurface']
 
   return (
     <div className="hud">
       <header className="top">
         <span className="logo">OCEAN</span>
-        <nav aria-label="Environments">
+        <nav aria-label={t.environments}>
           {ENVIRONMENTS.map((e) => (
-            <button key={e.id} className="nav-item" disabled={!e.Scene} aria-current={e === ACTIVE_ENVIRONMENT || undefined} title={e.Scene ? e.name : `${e.name}: coming later`}>
-              {e.name}
+            <button key={e.id} className="nav-item" disabled={!e.Scene} aria-current={e === ACTIVE_ENVIRONMENT || undefined} title={e.Scene ? e.name[language] : `${e.name[language]} (${t.comingLater})`}>
+              {e.name[language]}
             </button>
           ))}
         </nav>
         <div className="tools">
-          <button className="icon" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Mute sound' : 'Enable sound'}>
+          <button className="icon" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? t.muteSound : t.enableSound}>
             <SoundIcon on={soundOn} />
           </button>
-          <button className="text-tool" onClick={toggleFullscreen} title="Full screen (F)">
-            Full screen
+          <button className="weather" onClick={toggleWeather} title={t.weather}>
+            {weather === 'sunny' ? `☀ ${t.sunny}` : `☁ ${t.overcast}`}
           </button>
-          <button className="text-tool" onClick={toggleUi} title="Hide interface (H)">
-            Hide UI
+          <LanguageSwitch />
+          <button className="text-tool" onClick={toggleFullscreen} title={`${t.fullScreen} (F)`}>
+            {t.fullScreen}
+          </button>
+          <button className="text-tool" onClick={toggleUi} title={`${t.hideUi} (H)`}>
+            {t.hideUi}
           </button>
         </div>
       </header>
 
       <footer className="bottom">
+        <Credits />
         <dl className="readout">
           <div>
-            <dt>Environment</dt>
-            <dd>{above ? 'The Surface' : ACTIVE_ENVIRONMENT.name}</dd>
+            <dt>{t.environment}</dt>
+            <dd>{(above ? ENVIRONMENTS[0] : ACTIVE_ENVIRONMENT).name[language]}</dd>
           </div>
           <div>
-            <dt>{depth < 0 ? 'Altitude' : 'Depth'}</dt>
+            <dt>{depth < 0 ? t.altitude : t.depth}</dt>
             <dd className="numeric">{Math.abs(depth).toFixed(0)} m</dd>
           </div>
           <div>
-            <dt>Observing</dt>
+            <dt>{t.observing}</dt>
             <dd>
-              <button className="species-link" onClick={followWhale}>
-                {BLUE_WHALE.commonName}
+              <button className="species-link" onClick={() => follow(focusId)}>
+                {BLUE_WHALE.commonName[language]}
               </button>
+              {mode === 'follow' && (
+                <button className="next-animal" onClick={() => follow(nextId)} aria-label={t.nextAnimal}>
+                  {POD[memberIndex(focusId)].name[language]} ›
+                </button>
+              )}
             </dd>
           </div>
         </dl>
         <div className="controls">
           <p className="hint">{hint}</p>
-          <div className="modes" role="group" aria-label="Camera">
+          <div className="modes" role="group" aria-label={t.camera}>
             {MODES.map((m) => (
               <button key={m.id} aria-pressed={mode === m.id} onClick={() => setCameraMode(m.id)}>
-                {m.label}
+                {t['label' in m ? m.label : m.id]}
               </button>
             ))}
             <button className="dive" onClick={() => setCameraMode(above ? 'cinematic' : 'surface')}>
-              {above ? 'Dive ↓' : 'Surface ↑'}
+              {above ? t.dive : t.surface}
             </button>
           </div>
           <label className="quality">
-            Quality
-            <select value={quality} onChange={(e) => setQuality(e.target.value as QualityTier)}>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+            {t.quality}
+            <select value={quality} onChange={(e) => chooseQuality(e.target.value as QualityTier)}>
+              {QUALITIES.map((id) => (
+                <option key={id} value={id}>
+                  {t[id]}
+                </option>
+              ))}
             </select>
           </label>
         </div>

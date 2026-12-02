@@ -2,10 +2,15 @@ import gsap from 'gsap'
 import { useEffect, useRef } from 'react'
 import { useExperience } from '../core/store'
 import { BLUE_WHALE } from '../data/species'
+import { useStrings } from '../i18n/ui'
+import { memberIndex, POD } from '../scene/whale/pod'
 
 export function SpeciesPanel() {
   const open = useExperience((s) => s.speciesOpen)
+  const member = POD[memberIndex(useExperience((s) => s.focusId))]
   const panel = useRef<HTMLElement>(null)
+  const language = useExperience((s) => s.language)
+  const t = useStrings()
 
   useEffect(() => {
     if (!open || !panel.current) return
@@ -21,20 +26,20 @@ export function SpeciesPanel() {
   const sources = [...new Map(BLUE_WHALE.facts.map((f) => [f.source.url, f.source])).values()]
 
   return (
-    <aside className="species" ref={panel} aria-label={`About the ${BLUE_WHALE.commonName}`}>
-      <button className="close" onClick={() => useExperience.getState().setSpeciesOpen(false)} aria-label="Close">
+    <aside className="species" ref={panel} aria-label={`${t.about} ${BLUE_WHALE.commonName[language]}`}>
+      <button className="close" onClick={() => useExperience.getState().setSpeciesOpen(false)} aria-label={t.close}>
         ×
       </button>
-      <h3 data-reveal>{BLUE_WHALE.commonName}</h3>
+      <h3 data-reveal>{BLUE_WHALE.commonName[language]}</h3>
       <p className="latin" data-reveal>
-        {BLUE_WHALE.scientificName}
+        {BLUE_WHALE.scientificName} · {member.name[language]}
       </p>
       <dl>
         {BLUE_WHALE.facts.map((fact) => (
-          <div key={fact.label} data-reveal>
-            <dt>{fact.label}</dt>
+          <div key={fact.label.en} data-reveal>
+            <dt>{fact.label[language]}</dt>
             <dd>
-              {fact.value}
+              {fact.value[language]}
               <sup>{sources.findIndex((s) => s.url === fact.source.url) + 1}</sup>
             </dd>
           </div>

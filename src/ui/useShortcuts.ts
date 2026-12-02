@@ -14,9 +14,12 @@ export function useShortcuts() {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const state = useExperience.getState()
       if (state.phase !== 'experience') return
-      if (event.code === 'KeyH') state.toggleUi()
-      else if (event.code === 'KeyF') toggleFullscreen()
-      else if (event.code === 'KeyM') state.toggleSound()
+      // Letters are read as typed, so that M is M on AZERTY too.
+      const letter = event.key.toLowerCase()
+      if (letter === 'h') state.toggleUi()
+      else if (letter === 'f') toggleFullscreen()
+      else if (letter === 'm') state.toggleSound()
+      else if (letter === 't') state.toggleWeather()
       else if (event.code === 'Escape') {
         if (state.uiHidden) state.toggleUi()
         state.setSpeciesOpen(false)
