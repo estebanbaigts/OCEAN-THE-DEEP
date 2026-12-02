@@ -1,16 +1,24 @@
-import { Bubbles } from '../environment/Bubbles'
-import { FishSchools } from '../environment/FishSchool'
-import { MarineSnow } from '../environment/MarineSnow'
-import { BlueWhale } from '../whale/BlueWhale'
+import { Blow } from '../life/Blow'
+import { Bubbles } from '../life/Bubbles'
+import { FishSchools } from '../life/FishSchools'
+import { Jellyfish } from '../life/Jellyfish'
+import { Krill } from '../life/Krill'
+import { MarineSnow } from '../life/MarineSnow'
+import { Splashes } from '../physics/Splashes'
+import { WhalePod } from '../whale/WhalePod'
 
-/** Zone 2, "The Blue": open water, one blue whale, and a sense of immensity. */
+/** Zone 2, "The Blue": open water, a pod of blue whales and the life around them. */
 export default function TheBlue() {
   return (
     <>
-      <BlueWhale />
+      <WhalePod />
       <FishSchools />
+      <Krill />
+      <Jellyfish />
       <MarineSnow />
       <Bubbles />
+      <Blow />
+      <Splashes />
     </>
   )
 }
