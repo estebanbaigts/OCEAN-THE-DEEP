@@ -7,7 +7,8 @@ Ce document fixe les intentions avant le code. Il sert de référence pour juger
 - **Référence** : documentaire animalier (BBC Earth, Blue Planet, IMAX). La caméra observe, elle ne démontre pas.
 - **Lumière** : un soleil chaud et bas, qui perd son rouge dès les premiers mètres. Puits de lumière, caustiques sur le dos de l'animal, fenêtre de Snell vue d'en dessous.
 - **Profondeur** : la couleur de l'eau dépend de la direction du regard (turquoise vers le haut, bleu à l'horizon, noir vers le bas). Tout objet se dissout dans cette même couleur avec la distance.
-- **Échelle** : une baleine de 25 m, des poissons de 30 à 55 cm, de la neige marine proche de l'objectif.
+- **Échelle** : une adulte de 25 m, un baleineau, des poissons de 25 cm à 1,5 m, de la neige marine proche de l'objectif.
+- **Météo** : plein soleil ou ciel couvert, au choix du visiteur.
 - **Palette** : abysse `#01060c`, bleu profond, turquoise, argent des poissons, blanc chaud du soleil.
 - **Interface** : typographie fine, aucun panneau tant qu'aucun animal n'est sélectionné.
 
@@ -24,14 +25,14 @@ Ce document fixe les intentions avant le code. Il sert de référence pour juger
 
 ## Plans du mode cinématique
 
-Profil, approche de face, contre-plongée sous le ventre, gros plan sur l'œil, sillage de la caudale, plan large. Les transitions tournent autour de l'animal, sans coupe.
+Profil, approche de face, la mère et son baleineau, contre-plongée sous le ventre, gros plan sur l'œil, sillage de la caudale, le groupe, plan large. Les transitions tournent autour de l'animal, sans coupe.
 
 ## Environnements
 
 | Zone | État | Intention | Animations clés |
 | --- | --- | --- | --- |
-| The Surface | à construire (la surface existe) | Houle, horizon, souffle | Remontée, souffle, sondage |
-| **The Blue** | **première scène** | Immensité | Nage lente, expiration en bulles, banc qui s'écarte |
+| The Surface | amorcée | Houle, horizon, souffle | Remontée, souffle, sondage caudale en l'air |
+| **The Blue** | **première scène** | Immensité | Groupe avec baleineau, bancs, krill, méduses |
 | The Giants | à construire | Proximité, anatomie | Baleines à bosse, rotation lente, groupe |
 | The Abyss | à construire | Mystère | Cachalot en plongée, bioluminescence |
 | Orca World | à construire | Coordination | Nage en groupe |

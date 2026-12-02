@@ -1,45 +1,45 @@
 # Ressources 3D et audio
 
-## État actuel
+## Modèle de baleine
 
-Aucun fichier externe n'est embarqué. La baleine est **sculptée par le code** à partir de proportions publiées, et le son est **synthétisé**. La baleine procédurale est convaincante sous l'eau, mais ce n'est pas un scan ni un modèle d'artiste : un modèle professionnel reste l'étape qui apportera le plus en gros plan.
+> This work is based on ["Model 93A - Blue Whale Mesh"](https://sketchfab.com/3d-models/model-93a-blue-whale-mesh-51a1e06a393b4817bf5cdbc484a4cddc) by [DigitalLife3D](https://sketchfab.com/DigitalLife3D) licensed under [CC-BY-NC-4.0](http://creativecommons.org/licenses/by-nc/4.0/).
 
-## Modèles de baleine bleue identifiés (décembre 2026)
+**Usage non commercial uniquement.** Cette restriction s'applique au contenu de `public/models/blue-whale/` et donc au site tel qu'il est distribué.
 
-Licences et chiffres relevés sur les pages ou l'API Sketchfab, sans téléchargement ni examen des rendus. À revérifier avant usage. Un compte Sketchfab est nécessaire.
+Le modèle a été modifié par `scripts/prepare-whale.mjs` :
 
-| Modèle | Licence | Détail | Remarque |
+| Fichier | Contenu |
+| --- | --- |
+| `lod0.glb`, `lod1.glb`, `lod2.glb` | maillage simplifié de 1,13 million à environ 130 000, 36 000 et 23 000 triangles |
+| `normal.jpg` | relief de l'original, cuit en normales dans l'espace de l'objet |
+| `albedo.jpg` | peau peinte par le script : le modèle d'origine n'a pas de texture |
+| `*-1k.jpg` | versions pour téléphone |
+
+Pour régénérer les fichiers (il faut `ffmpeg` et l'export glTF téléchargé depuis Sketchfab) :
+
+```bash
+node scripts/prepare-whale.mjs ~/Downloads/model_93a_-_blue_whale_mesh
+```
+
+Le baleineau et les jeunes sont le même modèle à une autre échelle, avec une peau plus unie. Ce n'est pas une anatomie de baleineau.
+
+## Audio
+
+Tous les enregistrements ont été recadrés, filtrés, normalisés et convertis en MP3.
+
+| Fichier | Origine | Licence | Remarque |
 | --- | --- | --- | --- |
-| [Model 93A, DigitalLife3D](https://sketchfab.com/3d-models/model-93a-blue-whale-mesh-51a1e06a393b4817bf5cdbc484a4cddc) | CC BY-NC | 1,1 M faces, 1 texture, non animé | Le plus fidèle trouvé (femelle d'environ 24,5 m). Non commercial. À décimer. |
-| [Blue Whale, Textured, Bohdan Lvov](https://sketchfab.com/3d-models/blue-whale-textured-d24d19021c724c3a9134eebcb76b0e0f) | CC BY | environ 2 400 faces, PBR, 1 animation | Usage commercial possible avec crédit, mais peu détaillé de près. |
-| [Sculpture haute définition, Bohdan Lvov](https://sketchfab.com/3d-models/blue-whale-1f4421bd151c49df87ff797c252c19d9) | CC BY | 760 000 faces, sans texture | La peau procédurale pourrait l'habiller. |
+| `whale-call-1.mp3` | [Blue Whale NE Pacific](https://commons.wikimedia.org/wiki/File:Blue_Whale_NE_Pacific.ogg), NOAA | domaine public | accéléré (environ 10 fois) : les appels réels sont presque inaudibles |
+| `whale-call-2.mp3` | [Blue Whale West Pacific](https://commons.wikimedia.org/wiki/File:Blue_Whale_West_Pacific.ogg), NOAA | domaine public | accéléré |
+| `whale-call-3.mp3` | [Blue whale atlantic1](https://commons.wikimedia.org/wiki/File:Blue_whale_atlantic1.ogg), NOAA | domaine public | accéléré |
+| `whale-call-4.mp3` | [Blue Whale South Pacific](https://commons.wikimedia.org/wiki/File:Blue_Whale_South_Pacific.ogg), NOAA | domaine public | accéléré |
+| `ambience.mp3`, `blow.mp3` | [Humpback whale wheezeblow](https://commons.wikimedia.org/wiki/File:Humpback_whale_wheezeblow.ogg), hydrophone du National Park Service à Glacier Bay | domaine public | le souffle est celui d'une baleine à bosse |
+| `surface.mp3` | [Waves](https://commons.wikimedia.org/wiki/File:Waves.ogg), Dsw4 | domaine public | rive du lac Ontario, pas l'océan |
 
-## Brancher un modèle
+Les bulles et le fracas des éclaboussures sont synthétisés. La voix off est décrite dans [VOIX.md](VOIX.md).
 
-1. Exporter un GLB **statique** (sans squelette), axe Y vers le haut, **tête vers +Z**.
-2. Le placer dans `public/models/blue-whale.glb`.
-3. Recharger : il remplace la baleine procédurale, est remis à 25 m et reçoit la même nage et la même eau.
-
-Limites : seule la texture de couleur est reprise ; les squelettes et les textures KTX2 ne sont pas pris en charge. Si le fichier ne peut pas être lu, la baleine procédurale reste affichée. Créditer l'auteur dans ce fichier et dans le README.
+Les appels de baleine bleue se situent surtout entre [15 et 40 Hz](https://dosits.org/changes-in-baleen-whale-vocalizations).
 
 ## Modèles à prévoir pour les autres zones
 
 Baleine à bosse, cachalot, orque, rorqual commun, baleine franche : un modèle crédible par espèce, avec licence compatible, avant d'ouvrir la zone correspondante.
-
-## Audio
-
-Déposer un fichier suffit à remplacer la synthèse :
-
-| Fichier | Rôle |
-| --- | --- |
-| `public/audio/whale-call.mp3` | chant |
-| `public/audio/ambience.mp3` | ambiance sous-marine ajoutée en boucle |
-
-Pistes repérées :
-
-- [NOAA PMEL, appels de baleines bleues](https://www.pmel.noaa.gov/acoustics/multimedia.html) : diffusion libre avec citation du NOAA PMEL Acoustics Program, sauf mention contraire.
-- [Wikimedia Commons, Blue Whale NE Pacific](https://commons.wikimedia.org/wiki/File:Blue_Whale_NE_Pacific.ogg) : domaine public (NOAA).
-
-Les appels de baleine bleue se situent surtout entre [15 et 40 Hz](https://dosits.org/changes-in-baleen-whale-vocalizations), souvent sous le seuil de l'audition humaine. Beaucoup d'enregistrements publiés sont accélérés (8 à 10 fois) : le signaler s'ils sont utilisés. Le chant synthétisé du projet est une évocation artistique.
-
-Aucune ambiance sous-marine réelle, neutre et clairement libre n'a été trouvée avec un lien direct.

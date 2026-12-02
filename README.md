@@ -1,18 +1,20 @@
 # OCEAN: THE DEEP
 
-> *An encounter beyond imagination.*
+> *Une rencontre au-delà de l’imagination.*
 
-Un film documentaire interactif, rendu en temps réel dans le navigateur : on descend sous la surface et l'on nage auprès d'une baleine bleue de 25 mètres.
+Un film documentaire interactif, rendu en temps réel dans le navigateur : on descend sous la houle et l'on nage auprès d'un groupe de baleines bleues. En français et en anglais.
 
 [![CI](https://github.com/estebanbaigts/OCEAN-THE-DEEP/actions/workflows/ci.yml/badge.svg)](https://github.com/estebanbaigts/OCEAN-THE-DEEP/actions/workflows/ci.yml)
 
-![La baleine bleue de profil](docs/images/profile.jpg)
+![Le groupe de baleines bleues](docs/images/pod.jpg)
 
-| L'œil et les sillons ventraux | Le sillage de la caudale |
+| La mère et son baleineau | Sous le ventre |
 | --- | --- |
-| ![Gros plan sur l'œil](docs/images/eye.jpg) | ![La caudale](docs/images/flukes.jpg) |
-| **Sous le ventre** | **Au-dessus de l'eau** |
-| ![Contre-plongée](docs/images/beneath.jpg) | ![La surface](docs/images/surface.jpg) |
+| ![Mère et baleineau](docs/images/calf.jpg) | ![Contre-plongée](docs/images/beneath.jpg) |
+| **Le souffle** | **Le sondage** |
+| ![Une baleine souffle en surface](docs/images/blow.jpg) | ![La caudale ruisselante](docs/images/flukes.jpg) |
+| **La ligne d'eau** | **Temps couvert** |
+| ![La baleine vue à travers la surface](docs/images/surface.jpg) | ![La mer sous les nuages](docs/images/overcast.jpg) |
 
 ## Démarrer
 
@@ -26,7 +28,11 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir <http://localhost:5173>.
+Puis ouvrir <http://localhost:5173>. Pour essayer sur un téléphone du même réseau :
+
+```bash
+npm run dev -- --host
+```
 
 | Commande | Rôle |
 | --- | --- |
@@ -34,52 +40,56 @@ Puis ouvrir <http://localhost:5173>.
 | `npm run preview` | sert le build |
 | `npm test` | tests unitaires |
 
-## Ce que contient la première scène
+## Ce que contient la scène
 
-- **Film d'ouverture** synchronisé par GSAP : titre, traversée de la surface, descente, rencontre.
-- **Baleine bleue** sculptée par le code : proportions, sillons ventraux, œil, évents, peau marbrée, nage verticale calculée sur le GPU.
-- **Océan** en GLSL : houle de Gerstner, fenêtre de Snell, absorption selon la profondeur, caustiques, rayons volumétriques.
-- **Vie** : neige marine qui s'écarte au passage de l'animal, bancs de poissons instanciés, bulles à l'expiration.
-- **Caméra** : quatre modes, plus un passage à la surface.
+- **Océan simulé sur le GPU** : spectre de vagues et transformée de Fourier, écume, caustiques, rayons de lumière, fenêtre de Snell.
+- **Surface transparente** par beau temps, voilée par temps couvert, et vues **mi-dessus mi-dessous** à la ligne d'eau.
+- **Cinq baleines bleues** dont un baleineau, à partir d'un modèle 3D reconstruit d'après un animal réel.
+- **Respiration en surface** : remontée, souffle, sondage caudale en l'air, éclaboussures, ruissellement, anneaux et sillage.
+- **Vie** : bancs de poissons, grands pélagiques, essaims de krill, méduses, neige marine, bulles.
+- **Film d'ouverture** synchronisé par GSAP, quatre modes de caméra et un passage à la surface.
 - **Fiche espèce** avec sources scientifiques.
-- **Son** procédural, jamais lancé sans action du visiteur.
+- **Son** à partir d'enregistrements réels, jamais lancé sans action du visiteur, et un emplacement prêt pour une [voix off](docs/VOIX.md).
 
 ## Commandes
 
 | Action | Contrôle |
 | --- | --- |
-| Suivre la baleine | cliquer dessus, ou `2` |
-| Cinématique / Observation / Exploration | `1` / `3` / `4` |
-| Tourner autour, zoomer (Follow) | glisser, molette ou pincement |
-| Nager (Explore) | `WASD` ou flèches, `Q`/`E` descendre et monter, `Shift` accélérer |
-| Son / Plein écran / Masquer l'interface | `M` / `F` / `H` |
+| Suivre une baleine | cliquer dessus, ou `2` |
+| Cinéma / Observation / Exploration | `1` / `3` / `4` |
+| Tourner autour, zoomer (Suivre) | glisser, molette ou pincement |
+| Nager (Explorer) | `ZQSD` (`WASD` sur QWERTY) ou flèches, `A`/`E` (`Q`/`E`), `Maj` pour accélérer ; molette ou pincement |
+| Météo / Son / Plein écran / Masquer l'interface | `T` / `M` / `F` / `H` |
 
 ## Stack
 
-React 19, TypeScript, Vite, Three.js, React Three Fiber, Drei, postprocessing, GSAP, Zustand, GLSL.
+React 19, TypeScript, Vite, Three.js, React Three Fiber, Drei, GSAP, Zustand, GLSL.
 
 ## Documentation
 
 - [Direction artistique et narration](docs/DIRECTION.md)
 - [Architecture technique](docs/ARCHITECTURE.md)
 - [Ressources 3D et audio](docs/ASSETS.md)
+- [Enregistrer la voix off](docs/VOIX.md)
+
+## Performance
+
+Mesurée uniquement sur un Mac à puce M3, où chaque niveau de qualité dépasse 55 images par seconde. **Aucune mesure sur un téléphone réel** : le profil léger et le réglage automatique de résolution visent au moins 40 images par seconde, ce qui reste à vérifier (`?fps` en mode développement).
 
 ## Limites connues
 
-- La baleine est procédurale. Elle ne remplace pas un modèle d'artiste en très gros plan ; le chargement d'un [GLB externe](docs/ASSETS.md#brancher-un-modèle) n'a été essayé qu'avec un fichier de test, pas encore avec un modèle d'artiste.
-- Le son est synthétisé : aucun enregistrement n'est inclus.
-- La narration et les textes à l'écran sont en anglais.
-- Les performances ont été observées sur un Mac de développement (60 images par seconde), pas sur mobile ni sur une machine modeste.
+- Le baleineau est le modèle adulte réduit et recoloré.
+- La physique des éclaboussures est simplifiée : l'animal agit sur l'eau, pas l'inverse.
+- Une seule zone est construite. Les quatre autres et les cinq autres espèces restent à faire.
+- La voix off n'est pas encore enregistrée.
 
-## Feuille de route
+## Crédits et licences
 
-1. Valider la qualité visuelle de *The Blue* avec un modèle professionnel.
-2. The Surface : remontée, souffle, sondage.
-3. The Giants, The Abyss, Orca World, une zone à la fois.
+- Baleine : *"Model 93A - Blue Whale Mesh"* par [DigitalLife3D](https://sketchfab.com/DigitalLife3D), [CC BY-NC 4.0](http://creativecommons.org/licenses/by-nc/4.0/), simplifié et texturé pour ce projet. **Pas d'usage commercial.**
+- Sons : NOAA, National Park Service et Dsw4, domaine public. Détail dans [docs/ASSETS.md](docs/ASSETS.md).
 
 ## Sources scientifiques
 
 - [NOAA Fisheries, Blue Whale](https://www.fisheries.noaa.gov/species/blue-whale)
 - [NAMMCO, Blue Whale](https://nammco.no/blue-whale/)
 - [Hazen, Friedlaender & Goldbogen, *Science Advances*, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4646804)
-- [American Cetacean Society, Blue Whale](https://www.acsonline.org/blue-whale) (anatomie)
