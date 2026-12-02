@@ -14,5 +14,13 @@ export const devParams = {
   time: numberParam('time'),
   intro: numberParam('intro'),
   mode: search?.get('mode') ?? null,
+  focus: search?.get('focus') ?? null,
+  quality: search?.get('quality') ?? null,
+  language: search?.get('lang') ?? null,
+  overcast: search?.has('overcast') ?? false,
+  /** Holds the surface camera this many metres above the water, to inspect the waterline. */
+  dip: numberParam('dip'),
+  /** Forces a frame rate readout in the corner. */
+  fps: search?.has('fps') ?? false,
   clean: search?.has('clean') ?? false,
 }
