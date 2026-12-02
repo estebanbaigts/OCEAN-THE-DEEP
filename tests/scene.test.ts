@@ -1,49 +1,48 @@
+import { readFileSync, statSync } from 'node:fs'
+import { NodeIO } from '@gltf-transform/core'
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { BLUE_WHALE } from '../src/data/species'
-import { NARRATION } from '../src/narrative/script'
+import { UI } from '../src/i18n/ui'
+import { LINES, SHOT_LINES } from '../src/narrative/script'
 import { SHOTS } from '../src/scene/camera/shots'
 import { orbitBlend, sampleTrack } from '../src/scene/camera/track'
-import { BODY_LENGTH, crossSection, skinPoint } from '../src/scene/whale/anatomy'
+import { BODY_LENGTH } from '../src/scene/whale/anatomy'
 import { CRUISE_SPEED, createWhalePose, whalePose } from '../src/scene/whale/motion'
-import { createBlueWhaleGeometry } from '../src/scene/whale/whaleGeometry'
+import { memberPose, POD } from '../src/scene/whale/pod'
+import { BLOWS, excursionStart, requestAscent, surfaceLift } from '../src/scene/whale/surfacing'
 
-describe('blue whale anatomy', () => {
-  it('has a finite, non-negative profile along the whole body', () => {
-    for (let s = 0; s <= 1.0001; s += 0.002) {
-      const section = crossSection(s)
-      for (const value of Object.values(section)) {
-        expect(Number.isFinite(value)).toBe(true)
-        expect(value).toBeGreaterThanOrEqual(0)
-      }
+const asset = (name: string) => new URL(`../public/${name}`, import.meta.url).pathname.replace(/%20/g, ' ')
+
+describe('whale assets', () => {
+  it('ships three levels of detail, scaled to 25 m with the head towards +z', async () => {
+    let previous = Infinity
+    for (const level of ['lod0', 'lod1', 'lod2']) {
+      const document = await new NodeIO().read(asset(`models/blue-whale/${level}.glb`))
+      const body = document.getRoot().listMeshes()[0].listPrimitives()[0]
+      const position = body.getAttribute('POSITION')!
+      const min = position.getMin([0, 0, 0])
+      const max = position.getMax([0, 0, 0])
+      expect(max[2] - min[2]).toBeCloseTo(BODY_LENGTH, 0)
+      expect(body.getAttribute('TEXCOORD_1')).toBeTruthy()
+      const triangles = body.getIndices()!.getCount() / 3
+      expect(triangles).toBeLessThan(previous)
+      previous = triangles
     }
   })
 
-  it('is long and slender, with a narrow tail stock', () => {
-    const widest = Math.max(...Array.from({ length: 100 }, (_, i) => crossSection(i / 100).halfWidth * 2))
-    expect(BODY_LENGTH / widest).toBeGreaterThan(5.5)
-    expect(crossSection(0.95).halfWidth).toBeLessThan(widest * 0.1)
+  it('credits the author of the model next to it', () => {
+    expect(readFileSync(asset('models/blue-whale/license.txt'), 'utf8')).toContain('DigitalLife3D')
   })
 
-  it('runs from the rostrum (+z) to the fluke notch (-z)', () => {
-    expect(skinPoint(0, 0)[2]).toBeCloseTo(BODY_LENGTH / 2)
-    expect(skinPoint(1, 0)[2]).toBeCloseTo(-BODY_LENGTH / 2)
-  })
-
-  it('builds a closed mesh with sourced proportions', () => {
-    const geometry = createBlueWhaleGeometry(60, 48)
-    geometry.computeBoundingBox()
-    const size = geometry.boundingBox!.getSize(new Vector3())
-    // Flukes span roughly a quarter of body length.
-    expect(size.x / BODY_LENGTH).toBeGreaterThan(0.2)
-    expect(size.x / BODY_LENGTH).toBeLessThan(0.28)
-    const position = geometry.getAttribute('position')
-    expect(Array.from(position.array).every(Number.isFinite)).toBe(true)
-    geometry.dispose()
+  it('includes every recording the soundscape asks for', () => {
+    for (const name of ['ambience', 'surface', 'blow', 'whale-call-1', 'whale-call-4']) {
+      expect(statSync(asset(`audio/${name}.mp3`)).size).toBeGreaterThan(5000)
+    }
   })
 })
 
-describe('swimming path', () => {
+describe('swimming', () => {
   it('is deterministic and moves at cruising speed without jumps', () => {
     const a = createWhalePose()
     const b = createWhalePose()
@@ -53,8 +52,56 @@ describe('swimming path', () => {
       const speed = a.position.distanceTo(b.position)
       expect(speed).toBeGreaterThan(CRUISE_SPEED * 0.5)
       expect(speed).toBeLessThan(CRUISE_SPEED * 1.8)
-      expect(a.position.y).toBeLessThan(-12)
-      expect(Math.abs(a.bend)).toBeLessThan(0.02)
+    }
+  })
+
+  it('keeps the animals of the pod apart', () => {
+    const poses = POD.map(createWhalePose)
+    for (let t = 0; t < 500; t += 3) {
+      poses.forEach((pose, i) => memberPose(i, t, null, pose))
+      for (let i = 0; i < POD.length; i++) {
+        for (let j = i + 1; j < POD.length; j++) {
+          expect(poses[i].position.distanceTo(poses[j].position)).toBeGreaterThan(4.5)
+        }
+      }
+    }
+  })
+
+  it('brings the surfacing animal to the air for each blow, then back down', () => {
+    const index = POD.findIndex((m) => m.surfaces)
+    const pose = createWhalePose()
+    const start = excursionStart(100, null)
+    for (const blow of BLOWS) {
+      expect(surfaceLift(start + blow, null)).toBe(1)
+      expect(memberPose(index, start + blow, null, pose).position.y).toBeGreaterThan(-3.5)
+    }
+    expect(surfaceLift(start + 60, null)).toBe(0)
+  })
+
+  it('never jumps when a requested ascent hands back to the schedule', () => {
+    for (const requested of [150, 180, 230]) {
+      for (let t = requested + 1; t < requested + 260; t += 0.05) {
+        expect(Math.abs(surfaceLift(t, requested) - surfaceLift(t - 0.05, requested))).toBeLessThan(0.02)
+      }
+    }
+  })
+
+  it('does not snap the animal when asked again after a skipped excursion', () => {
+    const index = POD.findIndex((m) => m.surfaces)
+    const before = memberPose(index, 222.98, 180, createWhalePose())
+    const after = memberPose(index, 223.02, requestAscent(223, 180), createWhalePose())
+    expect(before.quaternion.angleTo(after.quaternion)).toBeLessThan(0.05)
+  })
+
+  it('leaves a dive under way alone', () => {
+    expect(requestAscent(106, null)).toBe(excursionStart(106, null))
+  })
+
+  it('answers a request to come up without teleporting the animal', () => {
+    for (const time of [20, 75, 90, 108, 150]) {
+      const start = requestAscent(time, null)
+      expect(surfaceLift(time, start)).toBeCloseTo(surfaceLift(time, null), 5)
+      expect(surfaceLift(start + 15, start)).toBe(1)
     }
   })
 })
@@ -66,21 +113,27 @@ describe('camera', () => {
   })
 
   it('orbits around the subject instead of cutting through it', () => {
-    const centre = new Vector3()
-    const middle = orbitBlend(new Vector3(20, 0, 0), new Vector3(-20, 0, 0.01), centre, 0.5, new Vector3())
+    const middle = orbitBlend(new Vector3(20, 0, 0), new Vector3(-20, 0, 0.01), new Vector3(), 0.5, new Vector3())
     expect(middle.length()).toBeCloseTo(20, 1)
   })
 
-  it('keeps one narration slot per cinematic shot', () => {
-    expect(NARRATION.shots).toHaveLength(SHOTS.length)
+  it('frames existing animals, with one narration slot per shot', () => {
+    expect(SHOT_LINES).toHaveLength(SHOTS.length)
+    for (const shot of SHOTS) expect(POD.some((m) => m.id === shot.subject)).toBe(true)
   })
 })
 
 describe('scientific data', () => {
   it('cites an https source for every fact', () => {
-    for (const fact of BLUE_WHALE.facts) {
-      expect(fact.source.url).toMatch(/^https:\/\//)
-      expect(fact.source.label.length).toBeGreaterThan(0)
+    for (const fact of BLUE_WHALE.facts) expect(fact.source.url).toMatch(/^https:\/\//)
+  })
+
+  it('speaks both languages everywhere', () => {
+    const texts = [...Object.values(LINES), ...BLUE_WHALE.facts.flatMap((f) => [f.label, f.value])]
+    for (const text of texts) {
+      expect(text.en.length).toBeGreaterThan(0)
+      expect(text.fr.length).toBeGreaterThan(0)
     }
+    expect(Object.keys(UI.fr).sort()).toEqual(Object.keys(UI.en).sort())
   })
 })
