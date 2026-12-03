@@ -6,15 +6,16 @@ import { audio } from '../../audio/AudioEngine'
 import { devParams } from '../../core/devParams'
 import { useExperience, type CameraMode } from '../../core/store'
 import { world } from '../../core/world'
-import { SHOT_LINES } from '../../narrative/script'
 import { INTRO_DURATION, INTRO_START_TIME } from '../../narrative/timing'
+import { ZONES } from '../environments/zones'
 import { seaHeight } from '../ocean/seaState'
-import { BODY_LENGTH, BODY_RADIUS } from '../whale/anatomy'
+import type { WhaleModel } from '../whale/anatomy'
+import { CLOSED, createFeeding, feeding, TOLD } from '../whale/feeding'
 import { createWhalePose, whalePose, type WhalePose } from '../whale/motion'
-import { memberIndex, memberPose, POD } from '../whale/pod'
+import { memberIndex } from '../whale/pod'
+import { sinceArrival } from '../whale/deep'
 import { requestAscent } from '../whale/surfacing'
 import { useCameraInput } from './useCameraInput'
-import { SHOTS } from './shots'
 import { orbitBlend, sampleTrack, type Key } from './track'
 
 /** Keyframes of the opening film, composed around where the whale will be. */
@@ -56,10 +57,10 @@ function framedFov(fov: number, aspect: number) {
 }
 
 /** Keeps a free viewpoint out of the animals' bodies. */
-function repel(position: Vector3, pose: WhalePose, scale: number, scratch: Vector3, turn: Quaternion) {
+function repel(position: Vector3, pose: WhalePose, { length, radius }: WhaleModel, scale: number, scratch: Vector3, turn: Quaternion) {
   scratch.copy(position).sub(pose.position).applyQuaternion(turn.copy(pose.quaternion).invert())
-  const half = (BODY_LENGTH / 2) * scale
-  const clearance = (BODY_RADIUS + 2) * scale + 0.6
+  const half = (length / 2) * scale
+  const clearance = (radius + 2) * scale + 0.6
   const along = MathUtils.clamp(scratch.z, -half, half)
   const radial = Math.hypot(scratch.x, scratch.y, scratch.z - along)
   if (radial >= clearance) return
@@ -68,14 +69,13 @@ function repel(position: Vector3, pose: WhalePose, scale: number, scratch: Vecto
   position.copy(scratch.applyQuaternion(pose.quaternion).add(pose.position))
 }
 
-const SURFACER = POD.findIndex((m) => m.surfaces)
-
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const size = useThree((s) => s.size)
   const input = useCameraInput()
   const intro = useMemo(composeIntro, [])
   const state = useRef({
+    zone: useExperience.getState().zone,
     mode: null as CameraMode | 'intro' | null,
     shot: devParams.shot ?? 0,
     shotTime: devParams.shotTime ?? 0,
@@ -90,16 +90,22 @@ export function CameraRig() {
     wasUnder: null as boolean | null,
     depthClock: 0,
     panelShift: 0,
+    /** Last line of narration given to a lunge. */
+    narrated: null as string | null,
+    /** Height of the point circled in a zone without animals, on the last frame. */
+    sunk: null as number | null,
   })
   const v = useMemo(
     () => ({
       pose: createWhalePose(),
       subject: createWhalePose(),
+      anchor: createWhalePose(),
       position: new Vector3(),
       look: new Vector3(),
       a: new Vector3(),
       b: new Vector3(),
       turn: new Quaternion(),
+      meal: createFeeding(),
     }),
     [],
   )
@@ -115,10 +121,11 @@ export function CameraRig() {
 
   const setShot = (index: number) => {
     const s = state.current
-    s.shot = index % SHOTS.length
+    const { shots, lines, synced } = ZONES[s.zone]
+    s.shot = index % shots.length
     s.shotTime = 0
-    startBlend(6)
-    useExperience.getState().setCaption(SHOT_LINES[s.shot])
+    startBlend(synced ? 4 : 6)
+    useExperience.getState().setCaption(lines[s.shot])
   }
 
   useEffect(() => () => void gsap.killTweensOf(state.current.blend), [])
@@ -127,37 +134,61 @@ export function CameraRig() {
     const delta = Math.min(rawDelta, 1 / 20)
     const s = state.current
     const store = useExperience.getState()
-    const pose = whalePose(world.time, v.pose)
+    if (store.zone !== s.zone) {
+      // A new zone starts afresh, with a hard cut hidden by the travel veil.
+      gsap.killTweensOf(s.blend)
+      s.blend.value = 1
+      Object.assign(s, { zone: store.zone, mode: null, shot: 0, shotTime: 0, wasUnder: null, panelShift: 0, narrated: null, sunk: null })
+      input.resetOrbit()
+      input.glide.distance = 0
+      // Until the new scene is drawn and sets it, the zone's clock starts now, not at the last arrival.
+      world.arrivedAt = world.time
+    }
+    const zone = ZONES[s.zone]
+    // The leading animal.
+    const pose = zone.pose(0, world.time, world.surfaceRequest, v.pose)
+    const anchor = zone.drift?.(world.time, v.anchor)
+    if (anchor) {
+      // Whatever is remembered of past viewpoints sinks with the dive, or blends would trail far above it.
+      const sink = s.sunk === null ? 0 : anchor.position.y - s.sunk
+      for (const remembered of [s.from, s.fromLook, s.look, s.observer, s.free]) remembered.y += sink
+      s.sunk = anchor.position.y
+    }
     const toWorld = (local: Vector3, out: Vector3, of: WhalePose = pose) => out.copy(local).applyQuaternion(of.heading).add(of.position)
-    const poseOf = (id: string) => memberPose(memberIndex(id), world.time, world.surfaceRequest, v.subject)
+    const poseOf = (id: string) => zone.pose(memberIndex(id, zone.members), world.time, world.surfaceRequest, v.subject, world.feedRequest)
     const mode = store.phase === 'experience' ? store.cameraMode : 'intro'
     const { position, look } = v
     let fov = 46
+    let aloft = false
 
     if (mode !== s.mode) {
       const previous = s.mode
       s.mode = mode
       if (previous !== null && mode !== 'intro') startBlend(previous === 'intro' || previous === 'surface' || mode === 'surface' ? 7 : 3.2)
-      if (mode === 'observe') toWorld(v.a.set(19, -6, 26), s.observer)
+      if (mode === 'observe') toWorld(v.a.set(19, -6, 26).multiplyScalar(zone.reach), s.observer)
       if (mode === 'free') {
         s.free.copy(camera.position)
         input.aim(v.a.copy(s.look).sub(camera.position))
       }
       if (mode === 'surface') {
         // Call the wanderer up to breathe, and face the place where it will appear.
-        world.surfaceRequest = requestAscent(world.time, world.surfaceRequest)
+        world.surfaceRequest = (zone.surfacing?.request ?? requestAscent)(world.time, world.surfaceRequest)
         input.aim(v.a.set(-26, -1.6, -19))
       }
       if (mode === 'follow') input.resetOrbit()
       s.focus = store.focusId
+      s.narrated = null
       // Leaving the intro keeps its last line on screen.
-      if (previous !== null && previous !== 'intro') store.setCaption(mode === 'cinematic' ? SHOT_LINES[s.shot] : mode === 'surface' ? 'breath' : null)
+      if (previous !== null && previous !== 'intro') store.setCaption(mode === 'cinematic' ? zone.lines[s.shot] : mode === 'surface' ? 'breath' : null)
     }
 
     if (mode === 'follow' && s.focus !== store.focusId) {
       s.focus = store.focusId
       input.resetOrbit()
       startBlend(3.2)
+      // What was being said concerned the animal just left.
+      s.narrated = null
+      store.setCaption(null)
     }
     // What the lens is circling, used to travel between viewpoints without cutting through it.
     const pivot = v.b.copy(pose.position)
@@ -171,20 +202,49 @@ export function CameraRig() {
       if (store.phase === 'gate') position.copy(intro.positions[0].v)
       fov = 48
     } else if (mode === 'cinematic') {
-      if (!devParams.freeze) s.shotTime += delta
-      if (s.shotTime > SHOTS[s.shot].duration) setShot(s.shot + 1)
-      const shot = SHOTS[s.shot]
-      const subject = poseOf(shot.subject)
+      if (zone.synced) {
+        let left = sinceArrival(world.time) % zone.shots.reduce((sum, shot) => sum + shot.duration, 0)
+        let index = 0
+        while (left >= zone.shots[index].duration) left -= zone.shots[index++].duration
+        if (index !== s.shot) setShot(index)
+        s.shotTime = left
+      } else {
+        if (!devParams.freeze) s.shotTime += delta
+        if (s.shotTime > zone.shots[s.shot].duration) setShot(s.shot + 1)
+      }
+      const shot = zone.shots[s.shot]
+      const subject = !shot.subject && anchor ? anchor : poseOf(shot.subject)
       pivot.copy(subject.position)
       const p = MathUtils.smoothstep(s.shotTime / shot.duration, -0.15, 1.15)
       toWorld(v.a.lerpVectors(shot.from, shot.to, p), position, subject)
       toWorld(v.a.lerpVectors(shot.lookFrom, shot.lookTo, p), look, subject)
       fov = shot.fov
+      if (shot.air) {
+        aloft = true
+        // The lens floats with the sea under the animal, never under the wave in front of it, and does
+        // not bob with the animal's own rise and fall.
+        const sea = seaHeight(subject.position.x, subject.position.z, world.time) * 0.75
+        position.y = Math.max(sea + MathUtils.lerp(shot.from.y, shot.to.y, p), seaHeight(position.x, position.z, world.time) + 0.8)
+        look.y = sea + MathUtils.lerp(shot.lookFrom.y, shot.lookTo.y, p)
+      }
     } else if (mode === 'follow') {
       const subject = poseOf(store.focusId)
       pivot.copy(subject.position)
-      const { azimuth, elevation } = input.orbit
-      const distance = input.orbit.distance * (0.3 + 0.7 * POD[memberIndex(store.focusId)].scale)
+      const member = zone.members[memberIndex(store.focusId, zone.members)]
+      const scale = member?.scale ?? 1
+      // During a lunge the lens closes on the head, from ahead of the flank. Drag and zoom still apply.
+      const meal = feeding(world.time, member?.feeds ? world.feedRequest : null, v.meal)
+      const line = meal.frame === 0 && meal.calm === 0 ? null : meal.u > 11 && meal.u < TOLD ? 'straining' : meal.u > -2 && meal.u < CLOSED ? 'lunge' : null
+      const telling = line && `${line} ${world.feedRequest}`
+      if (telling && s.narrated !== telling) {
+        s.narrated = telling
+        store.setCaption(line)
+      }
+      const azimuth = input.orbit.azimuth + 0.1 * meal.frame
+      const elevation = input.orbit.elevation - 0.2 * meal.frame
+      // It keeps its distance on the approach, with the krill in view, then moves in on the open mouth.
+      const arrived = MathUtils.smoothstep(meal.u, -3, 1)
+      const distance = input.orbit.distance * zone.reach * (0.3 + 0.7 * scale) * (1 - meal.frame * (0.05 + 0.25 * arrived))
       v.a.set(
         Math.cos(elevation) * Math.sin(azimuth) * distance,
         Math.sin(elevation) * distance,
@@ -192,9 +252,13 @@ export function CameraRig() {
       )
       toWorld(v.a, position, subject)
       toWorld(v.a.set(0, 0, 0.5), look, subject)
+      v.a.set(0, -2, 6.5 + 7 * (1 - arrived)).multiplyScalar(scale).applyQuaternion(subject.quaternion).add(subject.position).sub(look).multiplyScalar(meal.frame)
+      position.add(v.a)
+      look.add(v.a)
     } else if (mode === 'observe') {
-      if (s.observer.distanceTo(pose.position) > 95) {
-        toWorld(v.a.set(19, -6, 34), s.observer)
+      // In the dark an animal is lost to sight much sooner.
+      if (s.observer.distanceTo(pose.position) > (anchor ? 65 : 95) * zone.reach) {
+        toWorld(v.a.set(19, -6, 34).multiplyScalar(zone.reach), s.observer)
         startBlend(7)
       }
       position.copy(s.observer)
@@ -203,15 +267,16 @@ export function CameraRig() {
       fov = 52
     } else if (mode === 'free') {
       input.move(s.free, delta)
-      s.free.y = MathUtils.clamp(s.free.y, -70, -1.2)
-      for (let i = 0; i < POD.length; i++) repel(s.free, memberPose(i, world.time, world.surfaceRequest, v.subject), POD[i].scale, v.a, v.turn)
+      s.free.y = MathUtils.clamp(s.free.y, ...zone.freeY)
+      zone.members.forEach((m, i) => repel(s.free, zone.pose(i, world.time, world.surfaceRequest, v.subject, world.feedRequest), zone.model, m.scale, v.a, v.turn))
       position.copy(s.free)
       input.direction(look).multiplyScalar(20).add(position)
       fov = 55
     } else {
-      const subject = memberPose(SURFACER, world.time, world.surfaceRequest, v.subject)
+      const subject = zone.pose(zone.members.findIndex((m) => m.surfaces), world.time, world.surfaceRequest, v.subject)
       pivot.copy(subject.position)
-      position.set(subject.position.x + 26, 0, subject.position.z + 19)
+      const away = zone.surfacing?.lookout ?? zone.reach
+      position.set(subject.position.x + 26 * away, 0, subject.position.z + 19 * away)
       // The lens floats: it rises and falls with the swell under it.
       position.y = seaHeight(position.x, position.z, world.time) * 0.75 + 2.7
       if (devParams.dip !== undefined) position.y = seaHeight(position.x, position.z, world.time) + devParams.dip
@@ -219,7 +284,7 @@ export function CameraRig() {
       fov = 52
     }
 
-    if (mode !== 'intro' && mode !== 'free' && mode !== 'surface') position.y = Math.min(position.y, -1.4)
+    if (mode !== 'intro' && mode !== 'free' && mode !== 'surface' && !aloft) position.y = Math.min(position.y, -1.4)
 
     if (s.blend.value < 1 && mode !== 'intro') {
       const t = s.blend.value
@@ -259,7 +324,7 @@ export function CameraRig() {
     v.a.copy(world.whales[0]).project(camera)
     let nearest = Infinity
     for (const whale of world.whales) nearest = Math.min(nearest, camera.position.distanceTo(whale))
-    audio.update(camera.position, nearest, v.a.z < 1 ? v.a.x * 0.6 : 0)
+    audio.update(camera.position, nearest, v.a.z < 1 ? v.a.x * 0.6 : 0, ZONES[s.zone].voice)
   }, -1)
 
   return null

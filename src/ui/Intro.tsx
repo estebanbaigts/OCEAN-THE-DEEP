@@ -40,7 +40,7 @@ export function Intro() {
           <button className="link" onClick={() => begin(false)}>
             {t.beginSilent}
           </button>
-          <Credits />
+          <Credits all />
         </div>
       ) : (
         <>

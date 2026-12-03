@@ -117,6 +117,9 @@ vec3 applyWater(vec3 color, vec3 worldPos, vec3 camPos) {
   return mix(color * transmit, waterColor(dir, -camPos.y), haze);
 }
 
+/** Strength of the sun's glint on wet skin in open air; a surface may set it before calling seaLight. */
+float wetGlint = 2.6;
+
 // Illumination received by a surface, under water or breaking through it.
 vec3 seaLight(vec3 albedo, vec3 n, vec3 v, vec3 worldPos, float gloss, float occlusion) {
   float depth = -worldPos.y;
@@ -141,7 +144,7 @@ vec3 seaLight(vec3 albedo, vec3 n, vec3 v, vec3 worldPos, float gloss, float occ
   if (air > 0.0) {
     // Wet skin in open air is dark, with the sky sliding off it.
     vec3 wet = albedo * 0.5 * (mix(vec3(0.04, 0.07, 0.09), vec3(0.28, 0.38, 0.55), up) + SUN_TINT * facing * 1.25);
-    wet += SUN_TINT * pow(highlight, 150.0) * 2.6 + vec3(0.30, 0.42, 0.55) * rim * 0.38;
+    wet += SUN_TINT * pow(highlight, 150.0) * wetGlint + vec3(0.30, 0.42, 0.55) * rim * 0.38;
     submerged = mix(submerged, wet, air);
   }
   return submerged * occlusion;

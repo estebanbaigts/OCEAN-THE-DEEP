@@ -7,14 +7,16 @@ import { CameraRig } from './camera/CameraRig'
 import { Clock } from './Clock'
 import { Backdrop } from './environment/Backdrop'
 import { WaterSurface } from './environment/WaterSurface'
-import { ACTIVE_ENVIRONMENT } from './environments/registry'
+import { environment } from './environments/registry'
 import { OceanSystem } from './ocean/OceanSystem'
 import { RenderPipeline } from './render/RenderPipeline'
 import { SceneBoundary } from './SceneBoundary'
+import { ZoneWatch } from './ZoneWatch'
 
 export function OceanCanvas() {
   const quality = useExperience((s) => s.quality)
-  const Scene = ACTIVE_ENVIRONMENT.Scene!
+  const zone = useExperience((s) => s.zone)
+  const Scene = environment(zone).Scene!
 
   return (
     <Canvas
@@ -27,9 +29,10 @@ export function OceanCanvas() {
       <CameraRig />
       <Backdrop />
       <WaterSurface />
-      <SceneBoundary>
+      <SceneBoundary key={zone} onFail={() => useExperience.getState().reportReady(zone)}>
         <Suspense fallback={null}>
           <Scene />
+          <ZoneWatch zone={zone} />
         </Suspense>
       </SceneBoundary>
       <RenderPipeline />

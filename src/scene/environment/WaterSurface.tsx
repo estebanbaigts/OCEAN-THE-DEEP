@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial } from 'three'
 import { QUALITY } from '../../core/quality'
+import { DEEP_Y } from '../../core/world'
 import { useExperience } from '../../core/store'
 import { mediumGlsl, noiseGlsl, skyGlsl } from '../../shaders/ocean'
 import { disturbanceGlsl } from '../../shaders/disturbance'
@@ -144,7 +145,7 @@ void main() {
     }
     // White water where a surfacing animal breaks the sea.
     if (uWake.w > 0.01) {
-      vec2 rel = vOrigin - uWake.xy;
+      vec2 rel = (vOrigin - uWake.xy) / uWakeScale;
       vec2 axis = vec2(sin(uWake.z), cos(uWake.z));
       float along = dot(rel, axis);
       float across = dot(rel, vec2(axis.y, -axis.x));
@@ -232,7 +233,11 @@ export function WaterSurface() {
   }, [material, quality])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
-  useFrame(({ camera }) => mesh.current?.position.set(camera.position.x, 0, camera.position.z))
+  useFrame(({ camera }) => {
+    if (!mesh.current) return
+    mesh.current.visible = camera.position.y > DEEP_Y
+    mesh.current.position.set(camera.position.x, 0, camera.position.z)
+  })
   // Drawn after opaque animals so that hidden water is never shaded.
   return <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} renderOrder={5} layers={SURFACE_LAYER} />
 }

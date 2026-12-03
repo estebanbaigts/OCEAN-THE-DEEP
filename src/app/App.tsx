@@ -6,18 +6,21 @@ import type { QualityTier } from '../core/quality'
 import type { Language } from '../i18n/languages'
 import { useExperience, type CameraMode } from '../core/store'
 import { world } from '../core/world'
+import { ZONES, type ZoneId } from '../scene/environments/zones'
 import { OceanCanvas } from '../scene/OceanCanvas'
+import { LEAD } from '../scene/whale/feeding'
 import { Caption } from '../ui/Caption'
 import { FrameRate } from '../ui/FrameRate'
-import { Hud } from '../ui/Hud'
+import { Hud, watchFeeding } from '../ui/Hud'
 import { Intro } from '../ui/Intro'
 import { SpeciesPanel } from '../ui/SpeciesPanel'
+import { Transition } from '../ui/Transition'
 import { useShortcuts } from '../ui/useShortcuts'
 
 function applyDevParams() {
   const state = useExperience.getState()
   if (devParams.language) state.setLanguage(devParams.language as Language)
-  if (!devParams.skip && devParams.intro === undefined) return
+  if (!devParams.skip && devParams.intro === undefined && devParams.feed === undefined) return
   world.time = devParams.time ?? 90
   if (devParams.intro !== undefined) {
     world.intro = devParams.intro
@@ -25,11 +28,19 @@ function applyDevParams() {
     return
   }
   state.enter()
+  if (devParams.zone && devParams.zone in ZONES) {
+    const zone = devParams.zone as ZoneId
+    useExperience.setState({ zone, focusId: ZONES[zone].members[0].id })
+  }
   if (devParams.clean) useExperience.setState({ uiHidden: true })
   if (devParams.mode) state.setCameraMode(devParams.mode as CameraMode)
   if (devParams.focus) useExperience.setState({ focusId: devParams.focus })
   if (devParams.quality) state.chooseQuality(devParams.quality as QualityTier)
   if (devParams.overcast) state.toggleWeather()
+  if (devParams.feed !== undefined) {
+    world.feedRequest = world.time - LEAD - devParams.feed
+    watchFeeding()
+  }
 }
 
 applyDevParams()
@@ -61,6 +72,7 @@ export function App() {
         <>
           <Hud />
           <SpeciesPanel />
+          <Transition />
         </>
       )}
     </main>

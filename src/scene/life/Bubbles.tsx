@@ -6,8 +6,8 @@ import { seeded } from '../../core/random'
 import { world } from '../../core/world'
 import { mediumGlsl } from '../../shaders/ocean'
 import { sharedUniforms } from '../../shaders/uniforms'
-import { BLOWHOLE } from '../whale/anatomy'
-import { createWhalePose, whalePose } from '../whale/motion'
+import type { Zone } from '../environments/zones'
+import { createWhalePose } from '../whale/motion'
 
 const COUNT = 420
 const LIFETIME = 9
@@ -49,7 +49,8 @@ void main() {
 `
 
 /** Air released from the blowholes, rising and expanding towards the surface. */
-export function Bubbles() {
+export function Bubbles({ zone }: { zone: Zone }) {
+  const { blowhole } = zone.model!
   const pose = useMemo(createWhalePose, [])
   const lastBurst = useRef(-1)
   const { geometry, births, origins, seeds } = useMemo(() => {
@@ -93,11 +94,11 @@ export function Bubbles() {
       for (let i = 0; i < COUNT; i++) {
         const birth = burstStart + seeds[i * 4] ** 1.6 * 3.2
         births[i] = birth
-        whalePose(birth, pose)
+        zone.pose(0, birth, null, pose)
         emitter.set(
           (seeds[i * 4 + 1] - 0.5) * 0.7,
-          BLOWHOLE.y + 0.2,
-          BLOWHOLE.z + (seeds[i * 4 + 2] - 0.5) * 0.7,
+          blowhole.y + 0.2,
+          blowhole.z + (seeds[i * 4 + 2] - 0.5) * 0.7,
         )
         emitter.applyQuaternion(pose.quaternion).add(pose.position)
         emitter.toArray(origins, i * 3)

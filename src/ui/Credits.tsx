@@ -1,22 +1,37 @@
+import { useExperience } from '../core/store'
 import { useStrings } from '../i18n/ui'
+import { ZONES } from '../scene/environments/zones'
+import { MODELS } from '../scene/whale/anatomy'
 
-/** Attribution required by the CC BY-NC licence of the whale model, shown wherever the film is. */
-export function Credits() {
+/** Attribution required by the licences of the whale models, shown wherever they are (all of them at the gate); in the Abyss, also the source of its narration on light. */
+export function Credits({ all = false }: { all?: boolean }) {
   const t = useStrings()
-  const link = (href: string, label: string) => (
+  const zone = useExperience((s) => s.zone)
+  const link = ([label, href]: [string, string]) => (
     <a href={href} target="_blank" rel="noreferrer">
       {label}
     </a>
   )
   return (
     <p className="credits">
-      {t.whaleCredit} {link('https://sketchfab.com/3d-models/model-93a-blue-whale-mesh-51a1e06a393b4817bf5cdbc484a4cddc', 'Model 93A')}
-      {' · '}
-      {link('https://sketchfab.com/DigitalLife3D', 'DigitalLife3D')}
-      {' · '}
-      {link('http://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0')}
-      {' · '}
-      {t.modified}
+      {(all ? MODELS : [ZONES[zone].model]).map(({ title, url, author, licence }) => (
+        <span key={title}>
+          {t.whaleCredit} {link([title, url])}
+          {' · '}
+          {link(author)}
+          {' · '}
+          {link(licence)}
+          {' · '}
+          {t.modified}
+        </span>
+      ))}
+      {!all && zone === 'abyss' && (
+        <span>
+          {t.sources} {link(['NOAA Ocean Exploration', 'https://oceanexplorer.noaa.gov/facts/bioluminescence.html'])}
+          {' · '}
+          {t.syntheticClicks}
+        </span>
+      )}
     </p>
   )
 }

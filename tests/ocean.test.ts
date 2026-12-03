@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { Droplets, GRAVITY } from '../src/scene/physics/droplets'
 import { createProbes, swimPoint } from '../src/scene/physics/hull'
+import { MODELS } from '../src/scene/whale/anatomy'
+import { swimAmplitude } from '../src/scene/whale/whaleMaterial'
 import { FrameGovernor, MIN_SCALE } from '../src/scene/render/governor'
 import { seaHeight } from '../src/scene/ocean/seaState'
 import { cascades, dominantModes, initialSpectrum, LOOP_SECONDS, sampleModes, spectrumDensity } from '../src/scene/ocean/spectrum'
@@ -79,9 +81,11 @@ describe('splash physics', () => {
 
   it('keeps hull probes on a body that stays the same length while swimming', () => {
     const out = new Vector3()
-    for (const probe of createProbes()) {
-      swimPoint(probe.rest, 1.7, 1.15, 0, out)
-      expect(out.distanceTo(probe.rest)).toBeLessThan(2.6)
+    for (const model of MODELS) {
+      for (const probe of createProbes(model)) {
+        swimPoint(model, probe.rest, 1.7, swimAmplitude(model), 0, out)
+        expect(out.distanceTo(probe.rest)).toBeLessThan(model.length * 0.104)
+      }
     }
   })
 })

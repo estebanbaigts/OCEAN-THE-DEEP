@@ -23,6 +23,10 @@ varying vec3 vDir;
 void main() {
   vec3 dir = normalize(vDir);
   vec3 color = lensBelow(dir) ? waterColor(dir, -cameraPosition.y) : skyColor(normalize(vec3(dir.x, max(dir.y, 0.002), dir.z)));
+  // The last daylight, seen from the top of the dive: a faint blue overhead that dies on the way down.
+  float below = -cameraPosition.y;
+  float up = dir.y * 0.5 + 0.5;
+  color += vec3(0.001, 0.016, 0.062) * up * up * up * smoothstep(150.0, 175.0, below) * exp(-(below - 180.0) / 100.0) * uSunshine;
   gl_FragColor = vec4(color, 1.0);
 }
 `

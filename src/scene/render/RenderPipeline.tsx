@@ -20,7 +20,7 @@ import {
 } from 'three'
 import { QUALITY, lowerTier, type QualitySettings } from '../../core/quality'
 import { useExperience } from '../../core/store'
-import { world } from '../../core/world'
+import { DEEP_Y, world } from '../../core/world'
 import { sharedUniforms } from '../../shaders/uniforms'
 import { FrameGovernor } from './governor'
 import { SURFACE_LAYER } from './layers'
@@ -143,7 +143,11 @@ class Pipeline {
 
     this.projectionInverse.value.copy(camera.projectionMatrixInverse)
     this.cameraWorld.value.copy(camera.matrixWorld)
-    this.pass(gl, this.shaftMaterial, this.shafts, camera)
+    if (camera.position.y > DEEP_Y) this.pass(gl, this.shaftMaterial, this.shafts, camera)
+    else {
+      gl.setRenderTarget(this.shafts)
+      gl.clear()
+    }
 
     this.blur(gl, this.bright, this.scene, this.bloom[0], camera)
     for (let i = 1; i < BLOOM_LEVELS; i++) this.blur(gl, this.down, this.bloom[i - 1], this.bloom[i], camera)

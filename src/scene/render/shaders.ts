@@ -162,7 +162,8 @@ void main() {
   vec2 centred = vUv - 0.5;
   color *= 1.0 - 0.62 * smoothstep(0.22, 0.86, length(centred * vec2(1.0, 0.9)));
   color = mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, color));
-  color += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.022;
+  // In the black of the deep, full grain would crawl on an OLED screen: keep only enough to dither.
+  color += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * mix(0.022, 0.008, smoothstep(150.0, 400.0, -cameraPosition.y));
   gl_FragColor = vec4(color, 1.0);
 }
 `

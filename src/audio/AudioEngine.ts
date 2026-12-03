@@ -1,10 +1,40 @@
 import { Vector3 } from 'three'
+import { smoothstep } from '../core/math'
 
 const CALLS = ['whale-call-1', 'whale-call-2', 'whale-call-3', 'whale-call-4']
 
+/** Below this depth in metres, sperm whale clicks are heard. */
+const CLICK_DEPTH = 300
+
+/**
+ * Loudness of the clicks of the animal on screen: nothing while it is lost in the dark or the lens
+ * is still high, so that the first train is heard as it emerges. Staged, not acoustics.
+ */
+export const clickLoudness = (depth: number, distance: number) =>
+  depth > CLICK_DEPTH ? Math.min(1, 22 / Math.max(distance, 14)) * (1 - smoothstep(48, 62, distance)) : 0
+
+/**
+ * Start times in seconds of one synthetic click train: regular clicks, then closing
+ * up. An evocation of echolocation, not a recording or a model of one.
+ */
+export function clickTrain(random: () => number = Math.random): number[] {
+  const times: number[] = []
+  const gap = 0.55 + random() * 0.35
+  let time = 0
+  for (let i = 10 + Math.floor(random() * 8); i > 0; i--) {
+    times.push(time)
+    time += gap * (0.93 + random() * 0.14)
+  }
+  for (let closing = gap * 0.6; closing > 0.05; closing *= 0.8) {
+    times.push(time)
+    time += closing
+  }
+  return times
+}
+
 /**
  * Soundscape made of real recordings (see docs/ASSETS.md): hydrophone ambience,
- * blue whale calls, surf and a breath. Bubbles are synthesised. Nothing is
+ * blue whale calls, surf and a breath. Bubbles and the deep's clicks are synthesised. Nothing is
  * created or downloaded before an explicit user gesture.
  */
 class AudioEngine {
@@ -15,6 +45,10 @@ class AudioEngine {
   private surface!: GainNode
   private callBus!: GainNode
   private callPan!: StereoPannerNode
+  private clickBus!: GainNode
+  private clickPan!: StereoPannerNode
+  private click!: AudioBuffer
+  private nextTrain = 0
   private calls: AudioBuffer[] = []
   private breath: AudioBuffer | null = null
   private nextCall = 0
@@ -31,7 +65,7 @@ class AudioEngine {
   }
 
   /** Called every frame with the listener's relation to the sea and the whales. */
-  update(listener: Vector3, distance: number, pan: number) {
+  update(listener: Vector3, distance: number, pan: number, voice: 'calls' | 'clicks' | null) {
     const ctx = this.context
     this.listener.copy(listener)
     if (!ctx || !this.enabled) return
@@ -39,12 +73,28 @@ class AudioEngine {
     const depth = -listener.y
     const under = depth > 0
     this.surface.gain.setTargetAtTime(under ? Math.max(0, 0.12 - depth * 0.02) : 0.8, now, 0.15)
-    this.underwater.gain.setTargetAtTime(under ? 0.75 : 0.02, now, 0.2)
+    this.underwater.gain.setTargetAtTime(under ? (depth > CLICK_DEPTH ? 0.4 : 0.75) : 0.02, now, 0.2)
     // The deeper the lens, the darker the sound.
     this.underwaterFilter.frequency.setTargetAtTime(under ? Math.max(380, 3200 - depth * 75) : 6000, now, 0.3)
     this.callPan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), now, 0.5)
-    this.callBus.gain.setTargetAtTime((under ? 1 : 0.18) * Math.min(1, 28 / Math.max(distance, 14)), now, 0.5)
-    if (now > this.nextCall && this.calls.length > 0) {
+    this.callBus.gain.setTargetAtTime(voice === 'calls' ? (under ? 1 : 0.18) * Math.min(1, 28 / Math.max(distance, 14)) : 0, now, 0.5)
+    // The bus closes as the animal leaves, or on the way up, which also silences a train already under way.
+    const loudness = voice === 'clicks' ? clickLoudness(depth, distance) : 0
+    this.clickBus.gain.setTargetAtTime(loudness, now, 0.2)
+    this.clickPan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), now, 0.2)
+    if (loudness === 0) this.nextTrain = Math.max(this.nextTrain, now + 0.4)
+    else if (now > this.nextTrain) {
+      const train = clickTrain()
+      for (const at of train) {
+        const source = ctx.createBufferSource()
+        source.buffer = this.click
+        source.connect(this.clickBus)
+        source.start(now + at)
+      }
+      this.nextTrain = now + train[train.length - 1] + 4 + Math.random() * 5
+    }
+    if (voice !== 'calls') this.nextCall = Math.max(this.nextCall, now + 2)
+    else if (now > this.nextCall && this.calls.length > 0) {
       this.nextCall = now + this.whaleCall() + 8 + Math.random() * 14
     }
   }
@@ -130,6 +180,22 @@ class AudioEngine {
     this.callBus.connect(this.callPan)
     this.callPan.connect(this.master)
     this.callPan.connect(reverb).connect(wet).connect(this.master)
+    // Clicks bypass the underwater lowpass, which would swallow them at depth.
+    this.click = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.012), ctx.sampleRate)
+    const samples = this.click.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.exp((-i / ctx.sampleRate) * 700)
+    this.clickBus = ctx.createGain()
+    this.clickBus.gain.value = 0
+    const band = ctx.createBiquadFilter()
+    band.type = 'bandpass'
+    band.frequency.value = 2600
+    band.Q.value = 1.1
+    const far = ctx.createGain()
+    far.gain.value = 0.5
+    this.clickPan = ctx.createStereoPanner()
+    this.clickBus.connect(band).connect(this.clickPan).connect(far)
+    far.connect(this.master)
+    far.connect(reverb)
     this.nextCall = ctx.currentTime + 4
 
     void this.load('ambience').then((buffer) => buffer && this.loop(buffer, this.underwaterFilter))

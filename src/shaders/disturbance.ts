@@ -6,6 +6,7 @@
 export const disturbanceGlsl = /* glsl */ `
 uniform vec4 uRipples[16]; // x, z, birth time, amplitude in metres
 uniform vec4 uWake;        // x, z, heading, strength
+uniform float uWakeScale;
 
 float disturbanceHeight(vec2 xz, float time) {
   float height = 0.0;
@@ -23,14 +24,14 @@ float disturbanceHeight(vec2 xz, float time) {
     vec2 axis = vec2(sin(uWake.z), cos(uWake.z));
     float along = dot(rel, axis);
     float across = abs(dot(rel, vec2(axis.y, -axis.x)));
-    float hull = length(vec2((along + 1.5) / 14.0, across / 2.6));
+    float hull = length(vec2((along / uWakeScale + 1.5) / 14.0, across / (2.6 * uWakeScale)));
     float rim = (hull - 1.15) * 2.4;
-    height += 0.24 * exp(-rim * rim) * uWake.w;
+    height += 0.24 * uWakeScale * exp(-rim * rim) * uWake.w;
     // Kelvin wake: two arms opening at about 19.5 degrees behind the head.
-    float behind = 9.0 - along;
+    float behind = 9.0 * uWakeScale - along;
     if (behind > 0.0) {
-      float arm = across - (1.2 + behind * 0.354);
-      height += 0.2 * exp(-arm * arm / (1.0 + behind * 0.12)) * cos(arm * 2.9 + behind * 0.35) * exp(-behind * 0.035) * uWake.w;
+      float arm = across - (1.2 * uWakeScale + behind * 0.354);
+      height += 0.2 * uWakeScale * uWakeScale * exp(-arm * arm / (1.0 + behind * 0.12)) * cos(arm * 2.9 + behind * 0.35) * exp(-behind * 0.035) * uWake.w;
     }
   }
   return height;

@@ -63,8 +63,10 @@ button:disabled { cursor: default; }
 .logo { font: 300 22px var(--serif); letter-spacing: 0.5em; }
 nav { display: flex; gap: clamp(14px, 1.8vw, 26px); }
 .nav-item, .text-tool { white-space: nowrap; }
+.nav-item { position: relative; }
+.nav-item small { position: absolute; top: 100%; left: 0; right: 0; font-size: 8px; letter-spacing: 0.1em; color: var(--muted); }
 .nav-item { font-size: 10px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--muted); }
-.nav-item:disabled { opacity: 0.42; }
+.nav-item:disabled { color: rgba(205, 231, 238, 0.42); }
 .nav-item[aria-current] { color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 4px; }
 .tools { display: flex; align-items: center; gap: 18px; }
 .icon { display: grid; place-items: center; width: 32px; height: 32px; }
@@ -75,7 +77,7 @@ nav { display: flex; gap: clamp(14px, 1.8vw, 26px); }
 dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
 .readout dd { font: 300 21px var(--serif); margin-top: 2px; }
 .numeric { font-variant-numeric: tabular-nums; min-width: 56px; }
-.species-link { border-bottom: 1px solid var(--line); }
+.species-link { text-align: left; border-bottom: 1px solid var(--line); }
 .next-animal { margin-left: 14px; font: italic 300 15px var(--serif); color: var(--muted); }
 .next-animal:hover { color: var(--ink); }
 .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
@@ -85,6 +87,9 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
 .modes button:hover { color: var(--ink); }
 .modes button[aria-pressed='true'] { background: rgba(213, 239, 245, 0.16); color: var(--ink); }
 .modes .dive { border-left: 1px solid var(--line); border-radius: 0 100px 100px 0; }
+.feed { padding: 10px 18px; border: 1px solid var(--line); border-radius: 100px; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; background: rgba(1, 14, 24, 0.35); backdrop-filter: blur(10px); }
+.feed:hover { border-color: var(--ink); }
+.feed:disabled { border-color: var(--line); opacity: 0.4; }
 .quality { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
 .quality select { font-size: 11px; color: var(--ink); }
 .quality option { background: #04141f; }
@@ -94,6 +99,12 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
 .latin { font: italic 300 17px var(--serif); color: var(--muted); margin-bottom: 14px; }
 .species dl > div { margin-bottom: 8px; }
 .species sup { color: var(--muted); margin-left: 3px; font-size: 9px; }
+.model-note { margin-bottom: 14px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+/* Long notes (a word on the model) and tall controls (the feeding button): the notes start higher and stop above the controls. */
+@media (min-width: 1341px) {
+  .species:has(.model-note), .ocean:has(.feed) .species { top: 92px; transform: none; max-height: calc(100vh - 256px); }
+  .species:has(.model-note) dl > div { margin-bottom: 4px; }
+}
 .sources { margin: 16px 0 0 14px; font-size: 10px; color: var(--muted); }
 .sources a { color: inherit; }
 .sources a:hover { color: var(--ink); }
@@ -105,18 +116,25 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
 
 .ui-hidden .hud, .ui-hidden .species, .ui-hidden .caption { opacity: 0 !important; visibility: hidden; }
 
-@media (max-width: 1080px) {
-  nav { display: none; }
-}
-
 @media (max-width: 900px) {
   .hint, .text-tool, .quality { display: none; }
   .readout { gap: 20px; }
   .controls { align-items: flex-start; }
   .modes { justify-content: flex-start; border-radius: 18px; }
   .modes .dive { border-left: 0; }
-  .species { top: 80px; transform: none; max-height: 48vh; background: rgba(1, 12, 22, 0.72); padding: 14px; backdrop-filter: blur(10px); }
-  .caption { bottom: 30vh; }
+  .species { top: 120px; transform: none; max-height: min(48vh, calc(100vh - 400px)); background: rgba(1, 12, 22, 0.72); padding: 14px; backdrop-filter: blur(10px); }
+  /* Never down into the readout, however short the screen. */
+  .caption { bottom: max(30vh, 276px); }
+  /* No room for both: the notes the visitor opened win over the narration. */
+  .ocean:has(.species) .caption { visibility: hidden; }
+}
+
+/* A phone on its side: the narration moves up, clear of the controls. */
+@media (max-width: 900px) and (max-height: 500px) {
+  .caption { bottom: auto; top: 78px; font-size: 18px; }
+  .species { top: 78px; max-height: 48vh; width: 260px; }
+  /* A long name keeps clear of the closing cross. */
+  .species h3 { font-size: 26px; padding-right: 26px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -134,11 +152,46 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
   .tools { gap: 10px; }
   .logo { font-size: 17px; letter-spacing: 0.35em; }
 }
-@media (max-width: 1280px) {
-  nav { display: none; }
+/* Too narrow for one row: the zones take a line of their own, with targets big enough for a thumb. */
+@media (max-width: 1340px) {
+  .top { flex-wrap: wrap; row-gap: 6px; }
+  nav { order: 1; width: 100%; justify-content: center; align-items: stretch; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; min-width: 44px; min-height: 44px; padding-top: 8px; }
+  .nav-item small { position: static; line-height: 1.3; }
+  /* A border would sit at the foot of the tall target, far from the word. */
+  .nav-item[aria-current] { padding-bottom: 0; border-bottom: 0; text-decoration: underline 1px; text-underline-offset: 3px; }
+}
+@media (min-width: 901px) and (max-width: 1340px) {
+  .species { top: 128px; transform: none; max-height: calc(100vh - 320px); }
+  .caption { bottom: max(21vh, 164px); }
+}
+/* The narration makes room for the species notes. */
+@media (min-width: 901px) and (max-width: 1420px) {
+  .ocean:has(.species) .caption { left: calc(50% - 170px); width: min(720px, calc(100vw - 420px)); }
+}
+@media (max-width: 600px) {
+  nav { gap: 10px; }
+  .nav-item { flex: 1 1 0; white-space: normal; font-size: 9px; letter-spacing: 0.1em; line-height: 1.4; }
+  .nav-item small { font-size: 7.5px; letter-spacing: 0.02em; }
+  /* Four modes on one line; with the surface button they wrap anyway. */
+  .modes:not(:has(.dive)) button { padding-inline: 11px; letter-spacing: 0.14em; }
+}
+/* A phone on its side has width to spare and no height: the zones go back between the logo and the tools. */
+@media (max-width: 950px) and (max-height: 500px) {
+  .top { flex-wrap: nowrap; gap: 12px; }
+  nav { order: 0; width: auto; flex: 1; gap: 8px; }
+  .nav-item { white-space: normal; font-size: 9px; letter-spacing: 0.1em; line-height: 1.4; }
+  .nav-item small { font-size: 7.5px; letter-spacing: 0.02em; }
 }
 
+.travel { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: var(--edge); text-align: center; visibility: hidden; opacity: 0; }
+.travel-name { font: 300 clamp(34px, 6vw, 72px)/1.1 var(--serif); letter-spacing: 0.18em; text-transform: uppercase; }
+.travel-depth { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
+/* The metre keeps its lower case: a capital M would read as another unit. */
+.travel-depth .unit { text-transform: none; }
+
 .credits { font-size: 9px; line-height: 1.5; color: var(--muted); pointer-events: auto; }
+.credits span { display: block; }
 .credits a { color: inherit; }
 .credits a:hover { color: var(--ink); }
 .gate .credits { position: absolute; bottom: var(--edge); padding: 0 var(--edge); text-align: center; }
@@ -147,4 +200,7 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
 @media (max-width: 900px) {
   .bottom { bottom: calc(var(--edge) + 8px); }
   .bottom .credits { bottom: calc(-1 * var(--edge) - 4px); }
+  /* A second line of credits lifts the controls by its height. */
+  .bottom:has(.credits span + span) { bottom: calc(var(--edge) + 22px); }
+  .bottom .credits:has(span + span) { bottom: calc(-1 * var(--edge) - 18px); }
 }

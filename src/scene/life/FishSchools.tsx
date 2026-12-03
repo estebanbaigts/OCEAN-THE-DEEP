@@ -72,7 +72,7 @@ void main() {
 `
 
 /** A fish one unit long: laterally compressed body and a forked tail. */
-function createFish() {
+export function createFish() {
   const along = 8
   const around = 6
   const positions: number[] = []

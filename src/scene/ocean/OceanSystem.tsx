@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { MathUtils } from 'three'
 import { QUALITY } from '../../core/quality'
 import { useExperience } from '../../core/store'
-import { world } from '../../core/world'
+import { DEEP_Y, world } from '../../core/world'
 import { sharedUniforms } from '../../shaders/uniforms'
 import { OceanSimulation } from './OceanSimulation'
 import { bakeSky } from './skyBake'
@@ -24,11 +24,11 @@ export function OceanSystem() {
       grey.dispose()
     }
   }, [gl])
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     // Clouds take a few seconds to close or to part.
     const target = useExperience.getState().weather === 'sunny' ? 1 : 0
     sharedUniforms.uSunshine.value = MathUtils.damp(sharedUniforms.uSunshine.value, target, 0.75, delta)
-    simulation.update(world.time, Math.min(delta, 0.05))
+    if (camera.position.y > DEEP_Y) simulation.update(world.time, Math.min(delta, 0.05))
   }, -1.5)
   return null
 }

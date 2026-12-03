@@ -3,6 +3,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, ShaderMaterial } fro
 import { QUALITY } from '../../core/quality'
 import { useExperience } from '../../core/store'
 import { seeded } from '../../core/random'
+import { lampGlsl } from '../../shaders/lamp'
 import { waterGlsl } from '../../shaders/ocean'
 import { sharedUniforms } from '../../shaders/uniforms'
 
@@ -10,8 +11,11 @@ const BOX = 46
 
 const vertexShader = /* glsl */ `
 ${waterGlsl}
+${lampGlsl}
+uniform float uLamp;
 uniform vec4 uWhales[5];
 uniform float uPointHeight;
+uniform float uGlow;
 attribute vec3 aSeed;
 varying float vAlpha;
 varying vec3 vColor;
@@ -40,7 +44,7 @@ void main() {
 
   float depth = max(-p.y, 0.0);
   float shimmer = 0.45 + causticsAt(p) * 1.6;
-  vColor = vec3(0.28, 0.55, 0.62) * exp(-depth * 0.014) * shimmer;
+  vColor = vec3(0.28, 0.55, 0.62) * max(exp(-depth * 0.014), uGlow) * shimmer + vec3(0.5, 0.66, 0.74) * uLamp * lampAt(mv.xyz) * 1.3;
   float near = smoothstep(0.35, 2.6, -mv.z);
   float far = 1.0 - smoothstep(${(BOX * 0.28).toFixed(1)}, ${(BOX * 0.5).toFixed(1)}, -mv.z);
   float defocus = min(1.0, 7.0 / max(gl_PointSize, 1.0));
@@ -58,8 +62,8 @@ void main() {
 }
 `
 
-/** Suspended organic matter: the main cue for depth, scale and current. */
-export function MarineSnow() {
+/** Suspended organic matter: the main cue for depth, scale and current. `glow` keeps it visible where no sunlight reaches, `lamp` lets the camera lamp catch it. */
+export function MarineSnow({ glow = 0, lamp = false }: { glow?: number; lamp?: boolean }) {
   const count = QUALITY[useExperience((s) => s.quality)].particles
   const geometry = useMemo(() => {
     const random = seeded(11)
@@ -79,12 +83,12 @@ export function MarineSnow() {
       new ShaderMaterial({
         vertexShader,
         fragmentShader,
-        uniforms: { ...sharedUniforms },
+        uniforms: { ...sharedUniforms, uGlow: { value: glow }, uLamp: { value: lamp ? 1 : 0 } },
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
       }),
-    [],
+    [glow, lamp],
   )
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])

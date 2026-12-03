@@ -7,8 +7,8 @@ import { world } from '../../core/world'
 import { sharedUniforms } from '../../shaders/uniforms'
 import { seaHeight } from '../ocean/seaState'
 import { createWhalePose } from '../whale/motion'
-import { memberPose, POD } from '../whale/pod'
-import { BODY_LENGTH } from '../whale/anatomy'
+import type { Zone } from '../environments/zones'
+import { swimAmplitude } from '../whale/whaleMaterial'
 import { Droplets } from './droplets'
 import { createProbes, swimPoint } from './hull'
 
@@ -56,19 +56,21 @@ void main() {
 `
 
 /** Spray, sheeting water and surface rings wherever whale skin breaks the sea. */
-export function Splashes() {
+export function Splashes({ zone }: { zone: Zone }) {
+  const model = zone.model!
+  const { members } = zone
   const quality = useExperience((s) => s.quality)
   const droplets = useMemo(() => new Droplets(quality === 'low' ? 2200 : 7000), [quality])
-  const probes = useMemo(createProbes, [])
+  const probes = useMemo(() => createProbes(model), [model])
   const memory = useMemo(
     () =>
-      POD.map(() => ({
+      members.map(() => ({
         position: probes.map(() => new Vector3()),
         above: probes.map(() => 0),
         emerged: probes.map(() => -100),
         ready: false,
       })),
-    [probes],
+    [probes, members],
   )
   const scratch = useMemo(
     () => ({ pose: createWhalePose(), point: new Vector3(), velocity: new Vector3(), side: new Vector3(), forward: new Vector3() }),
@@ -76,6 +78,11 @@ export function Splashes() {
   )
   const ripple = useRef(0)
   const lastSound = useRef(0)
+  const frame = useRef(0)
+  // Drops and veils shrink with a small animal: at its camera distances the full ones read as snow.
+  const grain = Math.min(1, model.length / 10)
+  // A whole pod at the surface asks too much of a phone's processor: each animal is looked at every other frame.
+  const stride = quality !== 'high' && members.filter((m) => m.surfaces).length > 1 ? 2 : 1
 
   const geometry = useMemo(() => {
     const g = new BufferGeometry()
@@ -105,23 +112,27 @@ export function Splashes() {
     const time = world.time
     let impact = 0
 
-    POD.forEach((member, index) => {
-      const pose = memberPose(index, time, world.surfaceRequest, scratch.pose)
+    // Time since an animal was last looked at.
+    const span = delta * stride
+    frame.current++
+    members.forEach((member, index) => {
+      if ((index + frame.current) % stride) return
+      const pose = zone.pose(index, time, world.surfaceRequest, scratch.pose)
       const state = memory[index]
       scratch.forward.set(0, 0, 1).applyQuaternion(pose.heading)
-      const reach = (BODY_LENGTH / 2) * member.scale + 3
+      const reach = (model.length / 2) * member.scale + 3
       if (pose.position.y < -reach) {
         state.ready = false
         return
       }
       probes.forEach((probe, i) => {
-        swimPoint(probe.rest, pose.swimPhase, BODY_LENGTH * 0.046, pose.bend / member.scale, scratch.point)
+        swimPoint(model, probe.rest, pose.swimPhase, swimAmplitude(model), pose.bend / member.scale, scratch.point)
         scratch.point.multiplyScalar(member.scale).applyQuaternion(pose.quaternion).add(pose.position)
         const p = scratch.point
         const sea = seaHeight(p.x, p.z, time)
         const above = p.y - sea
-        const known = state.ready && delta > 0
-        scratch.velocity.copy(p).sub(state.position[i]).divideScalar(Math.max(delta, 1e-3))
+        const known = state.ready && span > 0
+        scratch.velocity.copy(p).sub(state.position[i]).divideScalar(Math.max(span, 1e-3))
         state.position[i].copy(p)
         const before = state.above[i]
         state.above[i] = above
@@ -147,7 +158,7 @@ export function Splashes() {
               p.x + (random() - 0.5) * width * 1.6, sea + random() * 0.15, p.z + (random() - 0.5) * width * 1.6,
               v.x * 0.55 + scratch.side.x * out, upward + Math.max(v.y, 0) * 0.6, v.z * 0.55 + scratch.side.z * out,
               // Mostly drops, with the odd veil of mist hanging over them.
-              n % 23 === 0 ? 0.7 + random() * 0.8 : 0.04 + random() ** 2 * 0.13, sea,
+              (n % 23 === 0 ? 0.7 + random() * 0.8 : 0.04 + random() ** 2 * 0.13) * grain, sea,
             )
           }
           const strength = Math.min(0.42, violence * width * 0.16)
@@ -158,12 +169,12 @@ export function Splashes() {
           if (before > 0) impact = Math.max(impact, violence * width)
         } else if (above > 0.15 && time - state.emerged[i] < 8) {
           // Water sheeting off skin that has just come into the air.
-          const drips = (1 - (time - state.emerged[i]) / 8) * width * 150 * thinning * delta
+          const drips = (1 - (time - state.emerged[i]) / 8) * width * 150 * thinning * span
           for (let n = Math.floor(drips + random()); n > 0; n--) {
             droplets.emit(
               p.x + (random() - 0.5) * width, p.y - random() * 0.2, p.z + (random() - 0.5) * width,
               v.x + scratch.side.x * random() * 0.8, v.y * 0.4 - random() * 0.5, v.z + scratch.side.z * random() * 0.8,
-              0.05 + random() * 0.1, sea,
+              (0.05 + random() * 0.1) * grain, sea,
             )
           }
         }
@@ -173,7 +184,7 @@ export function Splashes() {
 
     if (impact > 0.8 && time - lastSound.current > 0.7) {
       lastSound.current = time
-      audio.splash(camera.position.distanceTo(world.whales[POD.findIndex((m) => m.surfaces)]), Math.min(1, impact * 0.35))
+      audio.splash(camera.position.distanceTo(world.whales[members.findIndex((m) => m.surfaces)]), Math.min(1, impact * 0.35))
     }
     droplets.step(delta)
     geometry.getAttribute('position').needsUpdate = true

@@ -68,7 +68,7 @@ void main() {
 `
 
 /** A translucent bell with a fringe of thin tentacles, one unit across. */
-function createJellyfish() {
+export function createJellyfish() {
   const positions: number[] = []
   const normals: number[] = []
   const tails: number[] = []

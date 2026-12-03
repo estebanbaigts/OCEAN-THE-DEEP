@@ -8,11 +8,16 @@ const numberParam = (name: string) => (search?.has(name) ? Number(search.get(nam
 
 export const devParams = {
   skip: search?.has('skip') ?? false,
-  freeze: search?.has('freeze') ?? false,
+  freeze: (search?.has('freeze') || search?.has('feed')) ?? false,
+  /** Holds the krill lunge this many seconds after the mouth starts to open (negative: approach). */
+  feed: numberParam('feed'),
   shot: numberParam('shot'),
   shotTime: numberParam('shotTime'),
   time: numberParam('time'),
   intro: numberParam('intro'),
+  zone: search?.get('zone') ?? null,
+  /** Seconds already spent in the zone on arrival: how deep the Abyss dive is, where the humpback roll stands. */
+  dive: numberParam('dive'),
   mode: search?.get('mode') ?? null,
   focus: search?.get('focus') ?? null,
   quality: search?.get('quality') ?? null,

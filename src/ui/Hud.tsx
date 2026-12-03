@@ -1,11 +1,13 @@
 import { useExperience, type CameraMode } from '../core/store'
+import { world } from '../core/world'
+import { createFeeding, feeding, requestFeed, TOLD } from '../scene/whale/feeding'
 import type { QualityTier } from '../core/quality'
 import { memberIndex, POD } from '../scene/whale/pod'
-import { BLUE_WHALE } from '../data/species'
 import { useStrings, type UiStrings } from '../i18n/ui'
 import { Credits } from './Credits'
 import { LanguageSwitch } from './LanguageSwitch'
-import { ACTIVE_ENVIRONMENT, ENVIRONMENTS } from '../scene/environments/registry'
+import { environment, ENVIRONMENTS, isOpen } from '../scene/environments/registry'
+import { hasSurfacer, ZONES, type ZoneId } from '../scene/environments/zones'
 import { toggleFullscreen } from './useShortcuts'
 
 const MODES = [
@@ -26,18 +28,35 @@ function SoundIcon({ on }: { on: boolean }) {
   )
 }
 
+const meal = createFeeding()
+
+/** Calls the feeding animal to lunge (or rejoins the lunge under way) and follows it. */
+export function watchFeeding() {
+  const state = useExperience.getState()
+  world.feedRequest = requestFeed(world.time, world.feedRequest)
+  state.follow(POD.find((m) => m.feeds)!.id)
+  state.setSpeciesOpen(false)
+}
+
 export function Hud() {
   const mode = useExperience((s) => s.cameraMode)
   const depth = useExperience((s) => s.depth)
   const soundOn = useExperience((s) => s.soundOn)
   const quality = useExperience((s) => s.quality)
   const focusId = useExperience((s) => s.focusId)
+  const zone = useExperience((s) => s.zone)
   const language = useExperience((s) => s.language)
   const weather = useExperience((s) => s.weather)
   const t = useStrings()
-  const { setCameraMode, follow, toggleSound, toggleWeather, toggleUi, chooseQuality } = useExperience.getState()
-  const nextId = POD[(memberIndex(focusId) + 1) % POD.length].id
+  const { setCameraMode, follow, travel, toggleSound, toggleWeather, toggleUi, chooseQuality } = useExperience.getState()
+  const { members, species } = ZONES[zone]
+  const index = memberIndex(focusId, members)
+  const member = members[index]
   const above = mode === 'surface'
+  // "The Surface" of the navigation is the view above The Blue; above another zone, one is still in that zone.
+  const atSurface = above && zone === 'blue'
+  // Once the lunge has been told, a new one has to wait for the whale to finish. The depth readout re-renders this often enough.
+  const spent = feeding(world.time, world.feedRequest, meal).u >= TOLD
   const hint = t[MODES.find((m) => m.id === mode)?.hint ?? 'hintSurface']
 
   return (
@@ -46,8 +65,10 @@ export function Hud() {
         <span className="logo">OCEAN</span>
         <nav aria-label={t.environments}>
           {ENVIRONMENTS.map((e) => (
-            <button key={e.id} className="nav-item" disabled={!e.Scene} aria-current={e === ACTIVE_ENVIRONMENT || undefined} title={e.Scene ? e.name[language] : `${e.name[language]} (${t.comingLater})`}>
+            // Only the zones with a scene, and the view from the surface, can be travelled to.
+            <button key={e.id} className="nav-item" disabled={!isOpen(e)} aria-current={e.id === (atSurface ? 'surface' : zone) || undefined} onClick={() => travel(e.id as ZoneId | 'surface')}>
               {e.name[language]}
+              {!isOpen(e) && <small>{t.comingSoon}</small>}
             </button>
           ))}
         </nav>
@@ -55,9 +76,12 @@ export function Hud() {
           <button className="icon" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? t.muteSound : t.enableSound}>
             <SoundIcon on={soundOn} />
           </button>
-          <button className="weather" onClick={toggleWeather} title={t.weather}>
-            {weather === 'sunny' ? `☀ ${t.sunny}` : `☁ ${t.overcast}`}
-          </button>
+          {/* No weather reaches a zone without a surface to visit. */}
+          {hasSurfacer(zone) && (
+            <button className="weather" onClick={toggleWeather} title={t.weather}>
+              {weather === 'sunny' ? `☀ ${t.sunny}` : `☁ ${t.overcast}`}
+            </button>
+          )}
           <LanguageSwitch />
           <button className="text-tool" onClick={toggleFullscreen} title={`${t.fullScreen} (F)`}>
             {t.fullScreen}
@@ -73,7 +97,7 @@ export function Hud() {
         <dl className="readout">
           <div>
             <dt>{t.environment}</dt>
-            <dd>{(above ? ENVIRONMENTS[0] : ACTIVE_ENVIRONMENT).name[language]}</dd>
+            <dd>{(atSurface ? ENVIRONMENTS[0] : environment(zone)).name[language]}</dd>
           </div>
           <div>
             <dt>{depth < 0 ? t.altitude : t.depth}</dt>
@@ -83,11 +107,11 @@ export function Hud() {
             <dt>{t.observing}</dt>
             <dd>
               <button className="species-link" onClick={() => follow(focusId)}>
-                {BLUE_WHALE.commonName[language]}
+                {species.commonName[language]}
               </button>
-              {mode === 'follow' && (
-                <button className="next-animal" onClick={() => follow(nextId)} aria-label={t.nextAnimal}>
-                  {POD[memberIndex(focusId)].name[language]} ›
+              {mode === 'follow' && members.length > 1 && (
+                <button className="next-animal" onClick={() => follow(members[(index + 1) % members.length].id)} aria-label={t.nextAnimal}>
+                  {member.name[language]} ›
                 </button>
               )}
             </dd>
@@ -95,15 +119,22 @@ export function Hud() {
         </dl>
         <div className="controls">
           <p className="hint">{hint}</p>
+          {members.some((m) => m.feeds) && (
+            <button className="feed" onClick={watchFeeding} disabled={spent}>
+              {t.watchFeeding}
+            </button>
+          )}
           <div className="modes" role="group" aria-label={t.camera}>
             {MODES.map((m) => (
               <button key={m.id} aria-pressed={mode === m.id} onClick={() => setCameraMode(m.id)}>
                 {t['label' in m ? m.label : m.id]}
               </button>
             ))}
-            <button className="dive" onClick={() => setCameraMode(above ? 'cinematic' : 'surface')}>
-              {above ? t.dive : t.surface}
-            </button>
+            {hasSurfacer(zone) && (
+              <button className="dive" onClick={() => setCameraMode(above ? 'cinematic' : 'surface')}>
+                {above ? t.dive : t.surface}
+              </button>
+            )}
           </div>
           <label className="quality">
             {t.quality}
