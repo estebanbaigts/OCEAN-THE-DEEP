@@ -1,6 +1,6 @@
 import { useGLTF, useTexture } from '@react-three/drei'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { BufferGeometry, Group, Mesh, NoColorSpace, Quaternion, SRGBColorSpace, Vector3, type Texture } from 'three'
 import { smoothstep } from '../../core/math'
 import { QUALITY } from '../../core/quality'
@@ -15,6 +15,7 @@ import { createSwimUniforms, createWhaleMaterial } from './whaleMaterial'
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}models/blue-whale/${name}`
 const LOD_URLS = [asset('lod0.glb'), asset('lod1.glb'), asset('lod2.glb')]
+const TEXTURE_URLS = [asset('albedo.jpg'), asset('normal.jpg')]
 const ALONG_BODY = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2)
 
 interface Level {
@@ -128,12 +129,8 @@ function Whale({ index, levels, albedo, normalMap }: { index: number; levels: Le
 
 /** A mother, her calf and three companions, all sharing one set of geometry and textures. */
 export function WhalePod() {
-  const quality = useExperience((s) => s.quality)
-  // Deferred: the current textures stay on screen while another set downloads.
-  const suffix = useDeferredValue(QUALITY[quality].textureSuffix)
   const levels = useLevels()
-  const urls = useMemo(() => [asset(`albedo${suffix}.jpg`), asset(`normal${suffix}.jpg`)], [suffix])
-  const [albedo, normalMap] = useTexture(urls, (t) => prepare(t as Texture[]))
+  const [albedo, normalMap] = useTexture(TEXTURE_URLS, (t) => prepare(t as Texture[]))
   useEffect(
     () => () => {
       albedo.dispose()

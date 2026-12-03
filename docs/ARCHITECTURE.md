@@ -65,7 +65,7 @@ Réfraction (vue depuis l'air seulement) → scène → rayons volumétriques en
 
 ## Performance
 
-- Trois niveaux (`core/quality.ts`) : résolution et nombre de cascades de l'océan, maillages, vie sous-marine, rayons, textures.
+- Trois niveaux (`core/quality.ts`) : résolution et nombre de cascades de l'océan, maillages, vie sous-marine, rayons.
 - `FrameGovernor` réduit la résolution interne sous 53 images par seconde et descend d'un niveau si cela reste insuffisant, sauf si le visiteur a choisi sa qualité.
 - Poissons, méduses et particules sont animés entièrement sur le GPU.
 - Chaque zone est un module chargé à la demande.

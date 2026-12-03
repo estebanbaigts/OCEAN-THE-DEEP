@@ -50,7 +50,8 @@ function composeIntro() {
 
 /** Vertical field of view that preserves most of a 16:10 composition on narrower screens. */
 function framedFov(fov: number, aspect: number) {
-  const stretch = Math.max(1, 1.6 / aspect) ** 0.8
+  // Held upright, a phone trades the sides of the frame for animals large enough to read.
+  const stretch = Math.max(1, 1.6 / aspect) ** (aspect < 1 ? 0.5 : 0.8)
   return MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(fov) / 2) * stretch))
 }
 

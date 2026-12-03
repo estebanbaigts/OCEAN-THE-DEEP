@@ -295,10 +295,8 @@ function writeImage(map, name, quality) {
   const bytes = Buffer.from(Uint8Array.from(map, (v) => Math.round(clamp(v) * 255)))
   const raw = join(out, `${name}.rgb`)
   writeFileSync(raw, bytes)
-  for (const [suffix, size] of [['', SIZE], ['-1k', SIZE / 2]]) {
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${SIZE}x${SIZE}`, '-i', raw,
-      '-vf', `scale=${size}:${size}:flags=area`, '-pix_fmt', 'yuvj444p', '-q:v', String(quality), join(out, `${name}${suffix}.jpg`)])
-  }
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${SIZE}x${SIZE}`, '-i', raw,
+    '-pix_fmt', 'yuvj444p', '-q:v', String(quality), join(out, `${name}.jpg`)])
   rmSync(raw)
 }
 writeImage(albedoMap, 'albedo', 4)

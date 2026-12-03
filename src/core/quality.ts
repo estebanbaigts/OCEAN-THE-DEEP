@@ -20,24 +20,23 @@ export interface QualitySettings {
   jellyfish: number
   /** Distances, in body lengths, beyond which a whale drops to a lighter mesh. */
   lodDistances: [near: number, far: number]
-  textureSuffix: '' | '-1k'
 }
 
 export const QUALITY: Record<QualityTier, QualitySettings> = {
   low: {
-    maxDpr: 1.35, samples: 0, oceanResolution: 128, oceanCascades: 2, surfaceSegments: 128,
-    causticResolution: 256, causticInterval: 3, shaftScale: 0.3, shaftSteps: 14,
-    particles: 1800, fish: 420, krill: 900, jellyfish: 14, lodDistances: [1.2, 3.5], textureSuffix: '-1k',
+    maxDpr: 2, samples: 0, oceanResolution: 128, oceanCascades: 2, surfaceSegments: 128,
+    causticResolution: 256, causticInterval: 3, shaftScale: 0.45, shaftSteps: 18,
+    particles: 1800, fish: 420, krill: 900, jellyfish: 14, lodDistances: [2.2, 5],
   },
   medium: {
     maxDpr: 1.5, samples: 2, oceanResolution: 256, oceanCascades: 3, surfaceSegments: 200,
     causticResolution: 512, causticInterval: 2, shaftScale: 0.5, shaftSteps: 18,
-    particles: 4500, fish: 1100, krill: 2600, jellyfish: 30, lodDistances: [2.2, 5.5], textureSuffix: '',
+    particles: 4500, fish: 1100, krill: 2600, jellyfish: 30, lodDistances: [2.2, 5.5],
   },
   high: {
     maxDpr: 1.6, samples: 2, oceanResolution: 256, oceanCascades: 3, surfaceSegments: 288,
     causticResolution: 512, causticInterval: 1, shaftScale: 0.5, shaftSteps: 28,
-    particles: 8000, fish: 2000, krill: 5000, jellyfish: 46, lodDistances: [3.2, 7.5], textureSuffix: '',
+    particles: 8000, fish: 2000, krill: 5000, jellyfish: 46, lodDistances: [3.2, 7.5],
   },
 }
 

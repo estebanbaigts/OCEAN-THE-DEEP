@@ -13,7 +13,6 @@ Le modèle a été modifié par `scripts/prepare-whale.mjs` :
 | `lod0.glb`, `lod1.glb`, `lod2.glb` | maillage simplifié de 1,13 million à environ 130 000, 36 000 et 23 000 triangles |
 | `normal.jpg` | relief de l'original, cuit en normales dans l'espace de l'objet |
 | `albedo.jpg` | peau peinte par le script : le modèle d'origine n'a pas de texture |
-| `*-1k.jpg` | versions pour téléphone |
 
 Pour régénérer les fichiers (il faut `ffmpeg` et l'export glTF téléchargé depuis Sketchfab) :
 
