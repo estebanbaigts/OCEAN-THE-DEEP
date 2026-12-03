@@ -52,6 +52,7 @@ scripts/          préparation du modèle 3D
 - Trois niveaux de détail choisis selon la taille apparente.
 - Groupe : une trajectoire commune, des postes relatifs et des dérives lentes.
 - Respiration : remontée, deux souffles, puis sondage caudale en l'air.
+- Repas : une charge dans un banc de krill, à la demande (`whale/feeding.ts`). La gueule s’ouvre et la poche ventrale se gonfle dans `shaders/swim.ts` ; les temps suivent des mesures par balises (Cade et al., 2016), la mise en scène est libre.
 
 ## Physique de l'eau
 
@@ -84,6 +85,7 @@ En mode `npm run dev` uniquement :
 | `&shot=2&shotTime=7` | choisit un plan et son instant |
 | `&time=90` | fixe l'horloge |
 | `&freeze` | fige la simulation |
+| `?feed=1.6` | fige le repas 1,6 s après l’ouverture de la gueule (négatif : l’approche) |
 | `?intro=0.57&time=75` | affiche une image du film d'ouverture |
 | `&mode=surface` | choisit le mode caméra |
 | `&focus=calf` | choisit l'animal suivi |
@@ -92,3 +94,19 @@ En mode `npm run dev` uniquement :
 | `&lang=fr`, `&overcast` | langue et temps couvert |
 | `&clean` | masque l'interface |
 | `&fps` | affiche les images par seconde |
+
+## Zones
+
+`scene/environments/zones.ts` contient ce dont l’interface et la caméra ont besoin avant le téléchargement d’une zone (animaux, poses, plans, narration, bande de profondeur, couleur du voile). `registry.ts` contient les noms et les scènes chargées à la demande : une entrée sans scène est désactivée et marquée « bientôt », sauf La Surface, qui ouvre la vue de surface du Grand Bleu (en y voyageant d’abord depuis une autre zone). `ui/Transition.tsx` couvre le trajet d’un voile, échange les zones une fois le voile opaque et le lève quand `ZoneWatch` signale la nouvelle scène dessinée. C’est une coupe masquée, pas une nage continue. L’état partagé du monde est remis à zéro quand on quitte une zone. En développement, `?skip&zone=abyss` ouvre une zone directement, et `&dive=100` règle le nombre de secondes de plongée déjà faites.
+
+## Les Orques
+
+`whale/orcas.ts` remplace `createPod` pour cette zone : chaque pose reste une fonction pure du temps, comptée depuis l’arrivée sur un cycle de 110 s (formations dont chacun garde son côté, jeu du jeune, remontée échelonnée, sortie de tête avec retard puis rattrapage sur le parcours). La zone est `synced` : les plans du mode cinéma suivent la même horloge, et leurs durées s’additionnent au cycle. Un plan `air` est filmé au-dessus de la mer. `surfacing` dans `zones.ts` donne à la caméra de surface le planning propre au groupe. Sur les qualités basse et moyenne, les éclaboussures n’examinent chaque animal qu’une image sur deux. En développement, `?skip&zone=orcas&dive=68&freeze` fige un instant du cycle.
+
+## Les Abysses
+
+La caméra porte son propre point d’ancrage (`drift` dans `zones.ts`) : les plans sans sujet tournent autour d’un point qui descend de 180 à 700 m en 55 s à partir de `world.arrivedAt` (directement au fond si le visiteur demande moins d’animations). Les modes sont Cinéma, Suivre, Observer et Explorer. Le cachalot (`whale/deep.ts`) tourne sur un large cercle à côté de cet axe : perdu dans le noir au loin, il passe au plus près 28 s après l’arrivée puis à chaque tour. Les clics synthétiques ne s’entendent que sous 300 m et quand il est assez proche (`clickLoudness`). Entre 250 et 550 m environ, des colonies, des méduses et des poissons sont placés dans une tranche d’eau répétée en profondeur (`shaders/midwater.ts`). Sous 150 m (`DEEP_Y`), la simulation de l’océan, la surface et la passe des rayons sont sautées, et le grain est réduit pour les écrans OLED ; tout reprend dès que la caméra remonte. Hormis le cachalot et le corps des poissons, ce qui vit là est dessiné en additif ; tout ce petit monde est animé sur le GPU ; la lampe de caméra (`shaders/lamp.ts`) n’est qu’un cône calculé en espace caméra.
+
+## Un modèle par espèce
+
+`whale/anatomy.ts` décrit chaque maillage (longueur, évent, nageoires, caudale, silhouette, crédit). Une zone (`environments/zones.ts`) désigne son modèle, son espèce et ses animaux ; la nage, les éclaboussures, le souffle, les bulles, le sillage et les caméras lisent ces données. Les poses viennent de `createPod` (`whale/pod.ts`), sur un parcours de `createPath` (`whale/motion.ts`). Les fichiers d’un modèle ne sont téléchargés qu’avec le code de sa zone.

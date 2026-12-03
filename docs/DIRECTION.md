@@ -33,8 +33,8 @@ Profil, approche de face, la mère et son baleineau, contre-plongée sous le ven
 | --- | --- | --- | --- |
 | The Surface | amorcée | Houle, horizon, souffle | Remontée, souffle, sondage caudale en l'air |
 | **The Blue** | **première scène** | Immensité | Groupe avec baleineau, bancs, krill, méduses |
-| The Giants | à construire | Proximité, anatomie | Baleines à bosse, rotation lente, groupe |
-| The Abyss | à construire | Mystère | Cachalot en plongée, bioluminescence |
-| Orca World | à construire | Coordination | Nage en groupe |
+| The Giants | **construite** | Proximité, anatomie | Baleines à bosse, rotation lente, groupe |
+| **The Abyss** | **construite** | Mystère | Plongée dans le noir, bioluminescence, un cachalot sort de l’ombre, clics synthétiques |
+| Orca World | **construite** | Coordination | Formations, jeu, marsouinage échelonné, sortie de tête |
 
 La règle du projet : une scène n'est ouverte que lorsque la précédente est validée visuellement.
