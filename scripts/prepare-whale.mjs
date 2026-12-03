@@ -2,7 +2,7 @@
  * Turns the downloaded "Model 93A - Blue Whale Mesh" (DigitalLife3D, CC BY-NC 4.0)
  * into the runtime assets in public/models/blue-whale/:
  *
- *   - three levels of detail (positions, normals, UVs, flipper weights)
+ *   - three levels of detail (positions, normals, UVs, flipper and jaw weights)
  *   - an object-space normal map carrying the relief of the 1.1 M triangle original
  *   - a skin colour map painted procedurally, since the source has no texture
  *
@@ -319,6 +319,54 @@ function flipperWeights(positions) {
   return result
 }
 
+/**
+ * How much a vertex follows the lower jaw and the lifting rostrum when the mouth
+ * opens. The source has a real mouth interior: forward of the corners the head
+ * falls apart into exactly two pieces, which are the two jaws.
+ */
+function jawWeights(positions, indices) {
+  const CORNER = 7.05
+  const weld = weldMap(positions)
+  const parent = Int32Array.from(weld)
+  const root = (i) => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]]
+    return i
+  }
+  const ahead = (i) => positions[i * 3 + 2] > CORNER
+  for (let f = 0; f < indices.length; f += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = weld[indices[f + e]], b = weld[indices[f + ((e + 1) % 3)]]
+      if (ahead(a) && ahead(b)) parent[root(a)] = root(b)
+    }
+  }
+  const pieces = new Map()
+  for (let i = 0; i < weld.length; i++) {
+    if (!ahead(i)) continue
+    const key = root(weld[i])
+    const piece = pieces.get(key) ?? { key, count: 0, y: 0 }
+    piece.count++
+    piece.y += positions[i * 3 + 1]
+    pieces.set(key, piece)
+  }
+  const jaws = [...pieces.values()].sort((a, b) => b.count - a.count).slice(0, 2)
+  if (jaws.length < 2 || jaws[1].count < jaws[0].count * 0.2) throw new Error('the jaws did not separate')
+  const [low, high] = jaws.sort((a, b) => a.y / a.count - b.y / b.count)
+  const result = new Float32Array(weld.length * 2)
+  for (let i = 0; i < weld.length; i++) {
+    const y = positions[i * 3 + 1], z = positions[i * 3 + 2]
+    if (ahead(i)) {
+      const piece = root(weld[i])
+      result[i * 2] = piece === low.key ? 1 : 0
+      // Fades in ahead of the eyes, which stay still.
+      result[i * 2 + 1] = piece === high.key ? smooth(7.2, 8.8, z) : 0
+    } else {
+      const band = 0.08 + 0.45 * (CORNER - z)
+      result[i * 2] = smooth(4.8, CORNER, z) * (1 - smooth(-0.2 - band, -0.2 + band, y))
+    }
+  }
+  return result
+}
+
 async function writeLevel(file, targetTriangles, withEyes, tolerance = 0.05, weights = [0.4, 0.4, 0.4, 0.8, 0.8]) {
   const attributes = new Float32Array((body.positions.length / 3) * 5)
   for (let i = 0; i < body.positions.length / 3; i++) {
@@ -342,7 +390,7 @@ async function writeLevel(file, targetTriangles, withEyes, tolerance = 0.05, wei
   const doc = new Document()
   const buffer = doc.createBuffer()
   const scene = doc.createScene()
-  const add = (name, data) => {
+  const add = (name, data, jaws) => {
     const accessor = (type, array) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(array)
     const primitive = doc.createPrimitive()
       .setAttribute('POSITION', accessor('VEC3', data.positions))
@@ -350,9 +398,11 @@ async function writeLevel(file, targetTriangles, withEyes, tolerance = 0.05, wei
       .setAttribute('TEXCOORD_0', accessor('VEC2', data.uvs))
       .setAttribute('TEXCOORD_1', accessor('VEC2', flipperWeights(data.positions)))
       .setIndices(accessor('SCALAR', data.indices))
+    if (jaws) primitive.setAttribute('TEXCOORD_2', accessor('VEC2', jaws))
     scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(primitive)))
   }
-  add('body', { positions: pick(body.positions, 3), normals: pick(normals, 3), uvs: pick(body.uvs, 2), indices: compact })
+  const positions = pick(body.positions, 3)
+  add('body', { positions, normals: pick(normals, 3), uvs: pick(body.uvs, 2), indices: compact }, jawWeights(positions, compact))
   if (withEyes) {
     add('eyes', { positions: eyes.positions, normals: smoothNormals(eyes, weldMap(eyes.positions)), uvs: eyes.uvs, indices: eyes.indices })
   }
