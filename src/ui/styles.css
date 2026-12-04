@@ -61,6 +61,10 @@ button:disabled { cursor: default; }
 .top { top: var(--edge); align-items: center; }
 .bottom { bottom: var(--edge); align-items: flex-end; flex-wrap: wrap; }
 .logo { font: 300 22px var(--serif); letter-spacing: 0.5em; }
+/* Hung under the logo without making the header taller: the panels are placed from its height. */
+.brand { position: relative; }
+.byline { position: absolute; top: calc(100% - 3px); left: 0; pointer-events: auto; white-space: nowrap; font: italic 300 13px/1.1 var(--serif); color: var(--muted); text-decoration: none; text-shadow: 0 1px 8px rgba(0, 10, 18, 0.9); }
+.byline:hover { color: var(--ink); }
 nav { display: flex; gap: clamp(14px, 1.8vw, 26px); }
 .nav-item, .text-tool { white-space: nowrap; }
 .nav-item { position: relative; }
@@ -117,10 +121,11 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
 .ui-hidden .hud, .ui-hidden .species, .ui-hidden .caption { opacity: 0 !important; visibility: hidden; }
 
 /* Touch screens at rest: only the film and its narration. Faded rather than removed, so assistive tools still reach the controls. */
-.hud > *, .hud::before, .hud::after { transition: opacity 0.8s; }
+.hud > *, .top > *, .brand > *, .hud::before, .hud::after { transition: opacity 0.8s; }
 /* On the parts, not on .hud itself: its entrance animation owns that opacity and would replay on every return. */
-.ui-idle .hud:not(:has(:focus-visible)) > *, .ui-idle .hud:not(:has(:focus-visible))::before, .ui-idle .hud:not(:has(:focus-visible))::after { opacity: 0; }
-.ui-idle .hud:not(:has(:focus-visible)) :is(button, select, a, .credits) { pointer-events: none; }
+.ui-idle .hud:not(:has(:focus-visible)) :is(.bottom, .top > :not(.brand), .logo), .ui-idle .hud:not(:has(:focus-visible))::before, .ui-idle .hud:not(:has(:focus-visible))::after { opacity: 0; }
+/* The author's name stays on the film. */
+.ui-idle .hud:not(:has(:focus-visible)) :is(button, select, a:not(.byline), .credits) { pointer-events: none; }
 .tap-hint { position: absolute; left: 0; right: 0; bottom: var(--edge); text-align: center; pointer-events: none; font: italic 300 15px var(--serif); color: var(--muted); animation: recede-away 4s ease forwards; }
 @keyframes recede-away { 0% { opacity: 0; } 15%, 65% { opacity: 0.9; } 100% { opacity: 0; } }
 

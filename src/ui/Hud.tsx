@@ -4,6 +4,7 @@ import { createFeeding, feeding, requestFeed, TOLD } from '../scene/whale/feedin
 import type { QualityTier } from '../core/quality'
 import { memberIndex, POD } from '../scene/whale/pod'
 import { useStrings, type UiStrings } from '../i18n/ui'
+import { AUTHOR } from './author'
 import { Credits } from './Credits'
 import { LanguageSwitch } from './LanguageSwitch'
 import { environment, ENVIRONMENTS, isOpen } from '../scene/environments/registry'
@@ -62,7 +63,12 @@ export function Hud() {
   return (
     <div className="hud">
       <header className="top">
-        <span className="logo">OCEAN</span>
+        <div className="brand">
+          <span className="logo">OCEAN</span>
+          <a className="byline" href={AUTHOR.url} target="_blank" rel="noreferrer">
+            by {AUTHOR.handle}
+          </a>
+        </div>
         <nav aria-label={t.environments}>
           {ENVIRONMENTS.map((e) => (
             // Only the zones with a scene, and the view from the surface, can be travelled to.
