@@ -6,6 +6,7 @@ import { useStrings } from '../i18n/ui'
 import { TITLE } from '../narrative/script'
 import { Credits } from './Credits'
 import { LanguageSwitch } from './LanguageSwitch'
+import { Signature } from './Signature'
 
 export function Intro() {
   const phase = useExperience((s) => s.phase)
@@ -40,6 +41,7 @@ export function Intro() {
           <button className="link" onClick={() => begin(false)}>
             {t.beginSilent}
           </button>
+          <Signature />
           <Credits all />
         </div>
       ) : (

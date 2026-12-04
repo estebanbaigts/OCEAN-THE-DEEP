@@ -66,6 +66,8 @@ npm run dev -- --host
 | Nager (Explorer) | `ZQSD` (`WASD` sur QWERTY) ou flèches, `A`/`E` (`Q`/`E`), `Maj` pour accélérer ; molette ou pincement |
 | Météo / Son / Plein écran / Masquer l'interface | `T` / `M` / `F` / `H` |
 
+Sur écran tactile, les commandes s'effacent après 5 secondes ; un toucher sur l'eau les rappelle ou les renvoie.
+
 ## Stack
 
 React 19, TypeScript, Vite, Three.js, React Three Fiber, Drei, GSAP, Zustand, GLSL.

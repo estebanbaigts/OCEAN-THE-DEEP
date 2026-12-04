@@ -28,6 +28,8 @@ interface ExperienceState {
   focusId: string
   speciesOpen: boolean
   uiHidden: boolean
+  /** Touch screens: the controls have stepped back and leave the film alone. */
+  uiIdle: boolean
   soundOn: boolean
   weather: Weather
   language: Language
@@ -51,6 +53,7 @@ interface ExperienceState {
   follow: (id: string) => void
   setSpeciesOpen: (open: boolean) => void
   toggleUi: () => void
+  setUiIdle: (idle: boolean) => void
   toggleSound: () => void
   toggleWeather: () => void
   chooseQuality: (quality: QualityTier) => void
@@ -70,6 +73,7 @@ export const useExperience = create<ExperienceState>((set) => ({
   focusId: 'mother',
   speciesOpen: false,
   uiHidden: false,
+  uiIdle: false,
   soundOn: false,
   weather: 'sunny',
   language: detectLanguage(),
@@ -104,6 +108,8 @@ export const useExperience = create<ExperienceState>((set) => ({
   follow: (focusId) => set({ focusId, cameraMode: 'follow', speciesOpen: true }),
   setSpeciesOpen: (speciesOpen) => set({ speciesOpen }),
   toggleUi: () => set((s) => ({ uiHidden: !s.uiHidden })),
+  // Notes the visitor opened are being read: the controls stay.
+  setUiIdle: (uiIdle) => set((s) => ({ uiIdle: uiIdle && s.phase === 'experience' && !s.speciesOpen && !s.pendingZone })),
   toggleSound: () => set((s) => ({ soundOn: !s.soundOn })),
   toggleWeather: () => set((s) => ({ weather: s.weather === 'sunny' ? 'overcast' : 'sunny' })),
   chooseQuality: (quality) => set({ quality, qualityLocked: true }),

@@ -14,8 +14,10 @@ import { FrameRate } from '../ui/FrameRate'
 import { Hud, watchFeeding } from '../ui/Hud'
 import { Intro } from '../ui/Intro'
 import { SpeciesPanel } from '../ui/SpeciesPanel'
+import { TapHint } from '../ui/TapHint'
 import { Transition } from '../ui/Transition'
 import { useShortcuts } from '../ui/useShortcuts'
+import { useTouchInterface } from '../ui/useTouchInterface'
 
 function applyDevParams() {
   const state = useExperience.getState()
@@ -48,17 +50,19 @@ applyDevParams()
 export function App() {
   const phase = useExperience((s) => s.phase)
   const uiHidden = useExperience((s) => s.uiHidden)
+  const uiIdle = useExperience((s) => s.uiIdle)
   const soundOn = useExperience((s) => s.soundOn)
   const language = useExperience((s) => s.language)
   const t = useStrings()
   useShortcuts()
+  useTouchInterface()
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
   useEffect(() => audio.setEnabled(soundOn), [soundOn])
 
   return (
-    <main className={uiHidden ? 'ocean ui-hidden' : 'ocean'}>
+    <main className={['ocean', uiHidden && 'ui-hidden', uiIdle && 'ui-idle'].filter(Boolean).join(' ')}>
       <OceanCanvas />
       {phase !== 'experience' && devParams.intro === undefined && <Intro />}
       <Caption />
@@ -73,6 +77,7 @@ export function App() {
           <Hud />
           <SpeciesPanel />
           <Transition />
+          <TapHint />
         </>
       )}
     </main>

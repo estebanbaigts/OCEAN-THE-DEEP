@@ -124,7 +124,9 @@ function Whale({ zone, index, levels, albedo, normalMap }: WhaleProps) {
 
   const select = (event: ThreeEvent<MouseEvent>) => {
     // A drag that ends on an animal is camera movement, not a selection.
-    if (event.delta > 6 || useExperience.getState().phase !== 'experience') return
+    const { phase, uiIdle } = useExperience.getState()
+    // While the controls are away, a first tap only brings them back (useTouchInterface).
+    if (event.delta > 6 || phase !== 'experience' || uiIdle) return
     event.stopPropagation()
     useExperience.getState().follow(member.id)
   }

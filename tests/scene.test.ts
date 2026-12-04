@@ -468,3 +468,25 @@ describe('scientific data', () => {
     for (const { fr } of texts) expect(fr).not.toMatch(/\d (m|%|tonnes|pieds|ans|minutes|mètres)(?!\p{L})/u)
   })
 })
+
+describe('before sharing the link', () => {
+  it('previews with an image that ships with the site', () => {
+    const html = readFileSync(asset('../index.html'), 'utf8')
+    const image = /property="og:image" content="https:\/\/[^"]+\/([^"/]+)"/.exec(html)![1]
+    expect(statSync(asset(image)).size).toBeLessThan(300_000)
+  })
+
+  it('never hides the controls while notes are being read, or outside the film', () => {
+    const { setUiIdle } = useExperience.getState()
+    useExperience.setState({ phase: 'gate', speciesOpen: false, pendingZone: null })
+    setUiIdle(true)
+    expect(useExperience.getState().uiIdle).toBe(false)
+    useExperience.setState({ phase: 'experience', speciesOpen: true })
+    setUiIdle(true)
+    expect(useExperience.getState().uiIdle).toBe(false)
+    useExperience.setState({ speciesOpen: false })
+    setUiIdle(true)
+    expect(useExperience.getState().uiIdle).toBe(true)
+    useExperience.setState({ uiIdle: false, phase: 'gate' })
+  })
+})
