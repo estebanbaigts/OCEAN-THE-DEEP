@@ -131,6 +131,12 @@ dt { font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase; color: va
 
 .signature { font: italic 300 17px var(--serif); color: var(--muted); pointer-events: auto; }
 .signature a { color: var(--ink); text-underline-offset: 3px; }
+/* The last page: above the film and its controls, below the veil of a journey. */
+.outro { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: var(--edge); text-align: center; background: rgba(0, 6, 12, 0.72); backdrop-filter: blur(6px); animation: fade-in 1.6s ease both; }
+.outro::backdrop { background: none; }
+.outro h2 { font: 300 clamp(28px, 4.5vw, 48px)/1.2 var(--serif); }
+.outro .button { text-decoration: none; color: var(--ink); }
+.ocean:has(.outro) .caption { visibility: hidden; }
 /* A phone on its side: the gate tightens so the signature stays clear of the credits. */
 @media (max-height: 500px) {
   .gate { gap: 10px; justify-content: flex-start; padding-top: 12px; }

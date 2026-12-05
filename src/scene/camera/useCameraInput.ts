@@ -84,6 +84,7 @@ export function useCameraInput() {
     const wheel = (e: WheelEvent) => zoom(Math.exp(e.deltaY * 0.0009))
     const keyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLSelectElement) return
+      if (e.target instanceof Element && e.target.closest('dialog')) return
       if (useExperience.getState().cameraMode === 'free' && MOVEMENT_KEYS.has(e.code)) {
         // Swimming keys must not also press whichever button last had focus.
         e.preventDefault()

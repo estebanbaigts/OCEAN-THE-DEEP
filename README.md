@@ -54,6 +54,7 @@ npm run dev -- --host
 - **Les Orques** : une famille de cinq orques dont un jeune, près de la surface : nage serrée qui change de formation, jeux, remontées échelonnées avec souffles et éclaboussures, et une sortie de tête à la verticale. Le tout est mis en scène, sans aucun enregistrement d’orque.
 - **Film d'ouverture** synchronisé par GSAP, quatre modes de caméra et un passage à la surface.
 - **Fiche espèce** avec sources scientifiques.
+- **Écran de fin** : une fois Les Orques regardées jusqu’au bout, une invitation à contacter l’auteur, affichée une seule fois par visite.
 - **Son** : ambiance sous-marine, houle et chants de baleine bleue (dans Le Grand Bleu seulement) à partir d'enregistrements réels, jamais lancé sans action du visiteur.
 
 ## Commandes

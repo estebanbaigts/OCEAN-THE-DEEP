@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import { NoToneMapping } from 'three'
 import { QUALITY } from '../core/quality'
+import { world } from '../core/world'
 import { useExperience } from '../core/store'
 import { CameraRig } from './camera/CameraRig'
 import { Clock } from './Clock'
@@ -29,7 +30,14 @@ export function OceanCanvas() {
       <CameraRig />
       <Backdrop />
       <WaterSurface />
-      <SceneBoundary key={zone} onFail={() => useExperience.getState().reportReady(zone)}>
+      <SceneBoundary
+        key={zone}
+        onFail={() => {
+          // A zone that never showed has not been watched.
+          world.arrivedAt = -Infinity
+          useExperience.getState().reportReady(zone)
+        }}
+      >
         <Suspense fallback={null}>
           <Scene />
           <ZoneWatch zone={zone} />

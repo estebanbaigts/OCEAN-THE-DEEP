@@ -6,6 +6,8 @@
 
 **Usage non commercial uniquement.** Cette restriction s'applique au contenu de `public/models/blue-whale/` et donc au site tel qu'il est distribué.
 
+Précision reçue par courriel de Duncan Irschick (Digital Life) le 5 décembre 2026, pour la baleine bleue et la baleine à bosse : se servir du site pour présenter son travail de création web ne pose pas de problème, tant que les modèles ne sont pas vendus ni utilisés dans un film commercial. La licence reste CC BY-NC 4.0 : toute autre exploitation commerciale demande un nouvel accord.
+
 Le modèle a été modifié par `scripts/prepare-whale.mjs` :
 
 | Fichier | Contenu |

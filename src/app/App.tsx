@@ -13,6 +13,7 @@ import { Caption } from '../ui/Caption'
 import { FrameRate } from '../ui/FrameRate'
 import { Hud, watchFeeding } from '../ui/Hud'
 import { Intro } from '../ui/Intro'
+import { Outro } from '../ui/Outro'
 import { SpeciesPanel } from '../ui/SpeciesPanel'
 import { TapHint } from '../ui/TapHint'
 import { Transition } from '../ui/Transition'
@@ -78,6 +79,7 @@ export function App() {
           <SpeciesPanel />
           <Transition />
           <TapHint />
+          <Outro />
         </>
       )}
     </main>
